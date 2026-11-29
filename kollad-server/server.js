@@ -1,5 +1,7 @@
 import express from 'express';
 import cors from 'cors';
+import fs from 'fs';
+import path from 'path';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -8,16 +10,88 @@ const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const APP_API_KEY = process.env.APP_API_KEY || 'kollad-mobile-secret-2026';
 
 app.use(cors());
-app.use(express.json({ limit: '6mb' }));
+app.use(express.json({ limit: '8mb' }));
 
-// Enkel API-nyckelkontroll för mobilapp och webbklient
+// ==========================================
+// ENKEL RATE LIMITER (SKYDDAR GEMINI-KVOTEN)
+// ==========================================
+const rateBuckets = new Map();
 app.use('/api', (req, res, next) => {
   const clientKey = req.headers['x-app-key'];
   if (APP_API_KEY && clientKey !== APP_API_KEY) {
     return res.status(401).json({ error: 'Ogiltig app-nyckel.' });
   }
+
+  const ip = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.ip || 'unknown';
+  const now = Date.now();
+  const bucket = rateBuckets.get(ip) || { count: 0, resetAt: now + 60_000 };
+  if (now > bucket.resetAt) {
+    bucket.count = 0;
+    bucket.resetAt = now + 60_000;
+  }
+  bucket.count += 1;
+  rateBuckets.set(ip, bucket);
+
+  if (bucket.count > 45) {
+    return res.status(429).json({ error: 'För många förfrågningar. Vänta en minut och försök igen.' });
+  }
   next();
 });
+
+// ==========================================
+// PERSISTENT FAMILJELAGRING (FIL-BACKUP)
+// ==========================================
+const DATA_FILE = path.join(process.cwd(), 'kollad-groups.json');
+const familyGroups = new Map();
+
+try {
+  if (fs.existsSync(DATA_FILE)) {
+    const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    Object.entries(parsed).forEach(([k, v]) => familyGroups.set(k, v));
+  }
+} catch {
+  // Ignorera läsfel vid första start
+}
+
+function saveGroupsToDisk() {
+  try {
+    const obj = Object.fromEntries(familyGroups.entries());
+    fs.writeFileSync(DATA_FILE, JSON.stringify(obj), 'utf8');
+  } catch {
+    // Ignorera på read-only filsystem
+  }
+}
+
+function pushFamilyAlert({ code, sender = 'Anhörig', snippet = '', summary = '', severity = 'high' }) {
+  const cleanCode = String(code || '').trim().toUpperCase();
+  if (!cleanCode) return;
+  const events = familyGroups.get(cleanCode) || [];
+  events.unshift({
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    sender: String(sender).slice(0, 40),
+    snippet: String(snippet).slice(0, 250),
+    summary: String(summary).slice(0, 220),
+    severity,
+    time: new Date().toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }),
+    reply: null
+  });
+  familyGroups.set(cleanCode, events.slice(0, 40));
+  saveGroupsToDisk();
+}
+
+// ==========================================
+// SVENSKA BANKERS SPÄRRNUMMER & AKUTGUIDE
+// ==========================================
+const SWEDISH_EMERGENCY_CONTACTS = [
+  { name: 'Spärra BankID (Dygnet runt)', phone: '08-411 81 00', note: 'Välj alternativet för att spärra BankID omedelbart.' },
+  { name: 'Swedbank & Sparbankerna', phone: '08-411 10 11', note: 'Spärra kort, konto och internetbank.' },
+  { name: 'Nordea', phone: '08-402 57 10', note: 'Spärrservice öppet 24/7.' },
+  { name: 'SEB', phone: '0774-24 24 24', note: 'Spärra kort och BankID.' },
+  { name: 'Handelsbanken', phone: '08-411 21 22', note: 'Spärrservice dygnet runt.' },
+  { name: 'Länsförsäkringar Bank', phone: '08-588 400 00', note: 'Spärra kort och digitala tjänster.' },
+  { name: 'ICA Banken', phone: '033-47 47 90', note: 'Spärrservice för kort och konto.' },
+  { name: 'Polisen (Pågående brott / Akut)', phone: '112', note: 'Ring 114 14 om faran är över för anmälan.' }
+];
 
 // ==========================================
 // BASLISTA ÖVER SVENSKA BLUFFMÖNSTER (RADAR)
@@ -38,10 +112,10 @@ const BASE_SWEDISH_RADAR = [
     sample: 'PostNord: Ditt paket har pausats pga obetald avgift (19 kr). Bekräfta inom 24h på postnord-leverans-se.info'
   },
   {
-    title: 'Marketplace: Swish-förskott & falska budlänkar',
+    title: 'Marketplace: Falska Swish-skärmdumpar & budlänkar',
     trend: 'Hög',
     region: 'Lokalt & rikstäckande',
-    description: 'Köpare vill skicka bud och ber dig klicka på en länk för att ta emot pengar, eller säljare kräver förskott via Swish och blockar dig direkt.',
+    description: 'Köpare visar fejkade Swish-kvitton på plats eller skickar falska PostNord-budlänkar där du ombeds fylla i kortuppgifter.',
     sample: 'Hej! Jag bokar PostNord-bud som hämtar varan. Klicka på länken och fyll i ditt kort för att ta emot betalningen.'
   },
   {
@@ -94,7 +168,7 @@ async function callGemini({ prompt, imageBase64 = null }) {
     body: JSON.stringify({
       contents: [{ parts }],
       generationConfig: {
-        temperature: 0.2,
+        temperature: 0.15,
         responseMimeType: 'application/json'
       }
     })
@@ -102,8 +176,7 @@ async function callGemini({ prompt, imageBase64 = null }) {
 
   const data = await resp.json();
   if (!resp.ok) {
-    const msg = data?.error?.message || `Gemini API-fel (${resp.status})`;
-    throw new Error(msg);
+    throw new Error(data?.error?.message || `Gemini API-fel (${resp.status})`);
   }
 
   const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
@@ -111,24 +184,55 @@ async function callGemini({ prompt, imageBase64 = null }) {
 }
 
 // ==========================================
-// HÄLSOKONTROLL
+// HÄLSOKONTROLL & AKUTKONTAKTER
 // ==========================================
 app.get('/health', (_req, res) => {
   res.json({ ok: true, model: GEMINI_MODEL });
 });
 
+app.get('/api/emergency-contacts', (_req, res) => {
+  res.json({ contacts: SWEDISH_EMERGENCY_CONTACTS });
+});
+
 // ==========================================
-// 1. KOLLA TEXT / LÄNK / TELEFONNUMMER
+// 1. KOLLA TEXT / LÄNK / TELEFONNUMMER + SAMTALSVAKT
 // ==========================================
 app.post('/api/check', async (req, res) => {
   try {
-    const text = String(req.body?.text || '').trim().slice(0, 800);
+    const text = String(req.body?.text || '').trim().slice(0, 1000);
+    const inActiveCall = Boolean(req.body?.inActiveCall);
+    const familyCode = String(req.body?.familyCode || '').trim().toUpperCase();
+    const memberName = String(req.body?.memberName || 'Anhörig').trim().slice(0, 40);
+
     if (!text) {
       return res.status(400).json({ error: 'Ingen text angiven.' });
     }
 
+    const mentionsSensitiveAction = /(bankid|swish|kortnummer|cvv|kod|dosa|överför|logga in|signera|legitimera|bank|polis|kronofogden|klarna)/i.test(text);
+    if (inActiveCall && mentionsSensitiveAction) {
+      const result = {
+        riskLevel: 'high',
+        riskLabel: 'STOPP – PÅGÅENDE SAMTALSBEDRÄGERI',
+        summary: 'Du pratar i telefon samtidigt som du uppmanas till en ekonomisk åtgärd eller BankID-inloggning. Varken banken, polisen eller myndigheter ber dig någonsin göra detta under ett samtal.',
+        advice: 'Lägg på luren OMEDELBART. Öppna inte BankID och lämna inga koder. Ring själv upp din banks officiella nummer om du är osäker.',
+        source: 'Kollad Samtalsvakt'
+      };
+      if (familyCode) {
+        pushFamilyAlert({
+          code: familyCode,
+          sender: memberName,
+          snippet: `[Under samtal] ${text}`,
+          summary: result.summary
+        });
+      }
+      return res.json(result);
+    }
+
     const prompt = `Du är säkerhetsassistent i den svenska anti-bedrägeriappen "Kollad".
-Analysera följande SMS, länk, mejl, Swish-meddelande eller telefonnummer ur ett svenskt konsumentperspektiv:
+Analysera följande SMS, länk, mejl, annonslänk eller telefonnummer ur ett svenskt konsumentperspektiv.
+Användaren har angett att pågående telefonsamtal är: ${inActiveCall ? 'JA (MYCKET HÖG RISK FÖR VISHING)' : 'NEJ'}.
+
+Innehåll att granska:
 """
 ${text}
 """
@@ -142,73 +246,108 @@ Svara ENDAST med giltig JSON i exakt detta format:
 }`;
 
     const ai = await callGemini({ prompt });
-    res.json({
-      riskLevel: ['high', 'medium', 'low'].includes(ai.riskLevel) ? ai.riskLevel : 'medium',
+    const riskLevel = ['high', 'medium', 'low'].includes(ai.riskLevel) ? ai.riskLevel : 'medium';
+    const result = {
+      riskLevel,
       riskLabel: ai.riskLabel || 'VARNING – OSÄKERT',
       summary: ai.summary || 'Innehållet bör granskas noggrant.',
       advice: ai.advice || 'Klicka inte på länkar och signera aldrig med BankID på uppmaning.',
       source: 'Kollad AI'
-    });
+    };
+
+    if (familyCode && riskLevel === 'high') {
+      pushFamilyAlert({
+        code: familyCode,
+        sender: memberName,
+        snippet: text,
+        summary: result.summary
+      });
+    }
+
+    res.json(result);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
 // ==========================================
-// 2. KOLLA SKÄRMDUMP / FOTO
+// 2. KOLLA SKÄRMDUMP / SWISH-KVITTO / FOTO
 // ==========================================
 app.post('/api/check-image', async (req, res) => {
   try {
     const imageBase64 = String(req.body?.imageBase64 || '');
+    const familyCode = String(req.body?.familyCode || '').trim().toUpperCase();
+    const memberName = String(req.body?.memberName || 'Anhörig').trim().slice(0, 40);
+
     if (!imageBase64.startsWith('data:image/')) {
       return res.status(400).json({ error: 'Ogiltig bilddata.' });
     }
 
     const prompt = `Du är säkerhetsassistent i den svenska appen "Kollad".
-Läs av all synlig text, länkar, avsändare, Swish-skärmdumpar eller chattmeddelanden i bilden och bedöm bedrägeririsken i Sverige.
+Granska bilden noggrant. Det kan vara:
+1) En skärmdump av ett SMS, mejl, chatt (Blocket/Marketplace) eller webbsida.
+2) En bild/skärmdump av en Swish-betalning (kontrollera tecken på manipulerad/falsk Swish-app som ojämna typsnitt, felaktig statusrad, konstigt beloppsformat eller avvikande layout – och påminn ALLTID om att en skärmdump aldrig bevisar en betalning).
 
 Svara ENDAST med giltig JSON i exakt detta format:
 {
   "extractedText": "Kort utdrag av texten i bilden (max 300 tecken).",
+  "isSwishReceipt": true | false,
   "riskLevel": "high" | "medium" | "low",
   "riskLabel": "HÖG RISK – BLUFF" | "VARNING – OSÄKERT" | "SER SÄKERT UT",
   "summary": "Tydlig bedömning på 1-2 meningar på svenska.",
-  "advice": "Konkret råd på svenska (t.ex. kontrollera alltid i din egen bankapp, aldrig utifrån en Swish-skärmdump)."
+  "advice": "Konkret råd på svenska (om Swish: lämna ALDRIG ifrån dig varan förrän pengarna syns i din EGEN bank- eller Swish-app)."
 }`;
 
     const ai = await callGemini({ prompt, imageBase64 });
-    res.json({
+    const riskLevel = ['high', 'medium', 'low'].includes(ai.riskLevel) ? ai.riskLevel : 'medium';
+    const result = {
       extractedText: ai.extractedText || '',
-      riskLevel: ['high', 'medium', 'low'].includes(ai.riskLevel) ? ai.riskLevel : 'medium',
+      isSwishReceipt: Boolean(ai.isSwishReceipt),
+      riskLevel,
       riskLabel: ai.riskLabel || 'VARNING – OSÄKERT',
       summary: ai.summary || 'Bilden analyserades.',
-      advice: ai.advice || 'Var försiktig och verifiera alltid via officiell app eller bank.'
-    });
+      advice: ai.advice || 'Kontrollera alltid i din egen bankapp och lita aldrig enbart på en skärmdump.'
+    };
+
+    if (familyCode && riskLevel === 'high') {
+      pushFamilyAlert({
+        code: familyCode,
+        sender: memberName,
+        snippet: `[Bild/Skärmdump] ${result.extractedText || 'Misstänkt skärmdump'}`,
+        summary: result.summary
+      });
+    }
+
+    res.json(result);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
 // ==========================================
-// 2B. SAFARIVAKT – KOLLA WEBBSIDA / URL
+// 2B. SAFARIVAKT / WEBBSKYDD – KOLLA URL + DOM-SIGNALER
 // ==========================================
 app.post('/api/check-url', async (req, res) => {
   try {
     const url = String(req.body?.url || '').trim().slice(0, 500);
     const host = String(req.body?.host || '').trim().slice(0, 200);
     const title = String(req.body?.title || '').trim().slice(0, 150);
-    const snippet = String(req.body?.snippet || '').trim().slice(0, 600);
+    const snippet = String(req.body?.snippet || '').trim().slice(0, 700);
+    const signals = req.body?.signals || {};
+    const familyCode = String(req.body?.familyCode || '').trim().toUpperCase();
+    const memberName = String(req.body?.memberName || 'Anhörig').trim().slice(0, 40);
 
     if (!url && !host) {
       return res.status(400).json({ error: 'Ingen URL angiven.' });
     }
 
-    const prompt = `Du är säkerhetsassistent i den svenska anti-bedrägeriappen "Kollad" (Safarivakten).
-Bedöm om följande webbsida i Safari är ett bedrägeri, nätfiske (phishing), falsk betalnings-/fraktsida eller falsk BankID-/Swish-inloggning riktad mot svenska användare:
+    const prompt = `Du är säkerhetsassistent i den svenska anti-bedrägeriappen "Kollad" (Webbskydd).
+Bedöm om följande webbsida är ett bedrägeri, nätfiske (phishing), falsk paket-/betalningssida eller falsk BankID-/Swish-inloggning riktad mot svenska användare:
 
 Domän: ${host}
 Fullständig URL: ${url}
 Sidtitel: ${title}
+Tekniska signaler från sidan: ${JSON.stringify(signals)}
 Utdrag från sidan:
 """
 ${snippet}
@@ -222,10 +361,22 @@ Svara ENDAST med giltig JSON i exakt detta format:
 }`;
 
     const ai = await callGemini({ prompt });
+    const riskLevel = ['high', 'medium', 'low'].includes(ai.riskLevel) ? ai.riskLevel : 'medium';
+    const summary = ai.summary || `Sidan (${host}) liknar ett känt bedrägeri. Lämna inte ut kortuppgifter eller BankID.`;
+
+    if (familyCode && riskLevel === 'high') {
+      pushFamilyAlert({
+        code: familyCode,
+        sender: memberName,
+        snippet: `[Webbläsare] ${host}`,
+        summary
+      });
+    }
+
     res.json({
-      riskLevel: ['high', 'medium', 'low'].includes(ai.riskLevel) ? ai.riskLevel : 'medium',
+      riskLevel,
       riskLabel: ai.riskLabel || 'VARNING – OSÄKERT',
-      summary: ai.summary || `Sidan (${host}) liknar ett känt bedrägeri. Lämna inte ut kortuppgifter eller BankID.`
+      summary
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -240,15 +391,11 @@ app.get('/api/radar', async (req, res) => {
   const now = Date.now();
 
   if (!forceRefresh && radarCache.expiresAt > now && radarCache.items.length) {
-    return res.json({
-      items: radarCache.items,
-      updatedAt: radarCache.updatedAt
-    });
+    return res.json({ items: radarCache.items, updatedAt: radarCache.updatedAt });
   }
 
   try {
-    const prompt = `Lista de 5 mest aktuella och vanliga bedrägerimetoderna som drabbar privatpersoner i Sverige just nu (t.ex. falska bank-/polissamtal med BankID, paket-/tull-SMS, Marketplace/Swish-förskott, falska inkassokrav, "hej mamma/pappa"-SMS).
-
+    const prompt = `Lista de 5 mest aktuella och vanliga bedrägerimetoderna som drabbar privatpersoner i Sverige just nu.
 Svara ENDAST med giltig JSON i exakt detta format:
 {
   "items": [
@@ -271,13 +418,10 @@ Svara ENDAST med giltig JSON i exakt detta format:
       };
     }
   } catch {
-    // Behåll cachad eller baslista om Gemini-anropet misslyckas
+    // Behåll cache/baslista
   }
 
-  res.json({
-    items: radarCache.items,
-    updatedAt: radarCache.updatedAt
-  });
+  res.json({ items: radarCache.items, updatedAt: radarCache.updatedAt });
 });
 
 // ==========================================
@@ -294,16 +438,9 @@ app.post('/api/check-email', async (req, res) => {
     try {
       const resp = await fetch(
         `https://haveibeenpwned.com/api/v3/breachedaccount/${encodeURIComponent(email)}?truncateResponse=true`,
-        {
-          headers: {
-            'hibp-api-key': hibpKey,
-            'user-agent': 'KolladApp-Sweden'
-          }
-        }
+        { headers: { 'hibp-api-key': hibpKey, 'user-agent': 'KolladApp-Sweden' } }
       );
-      if (resp.status === 404) {
-        return res.json({ breached: false, count: 0 });
-      }
+      if (resp.status === 404) return res.json({ breached: false, count: 0 });
       if (resp.ok) {
         const breaches = await resp.json();
         return res.json({ breached: true, count: Array.isArray(breaches) ? breaches.length : 1 });
@@ -317,30 +454,18 @@ app.post('/api/check-email', async (req, res) => {
 });
 
 // ==========================================
-// 5. FAMILJEGRUPP (ENKEL IN-MEMORY STORE)
+// 5. FAMILJEGRUPP (FAMILJESKÖLDEN)
 // ==========================================
-const familyGroups = new Map();
-
 app.post('/api/group/event', (req, res) => {
   const code = String(req.body?.code || '').trim().toUpperCase();
-  const sender = String(req.body?.sender || 'Anhörig').trim().slice(0, 40);
-  const snippet = String(req.body?.snippet || '').trim().slice(0, 250);
-  const summary = String(req.body?.summary || '').trim().slice(0, 200);
+  if (!code) return res.status(400).json({ error: 'Gruppkod saknas.' });
 
-  if (!code) {
-    return res.status(400).json({ error: 'Gruppkod saknas.' });
-  }
-
-  const events = familyGroups.get(code) || [];
-  events.unshift({
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    sender,
-    snippet,
-    summary,
-    time: new Date().toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' }),
-    reply: null
+  pushFamilyAlert({
+    code,
+    sender: req.body?.sender || 'Anhörig',
+    snippet: req.body?.snippet || '',
+    summary: req.body?.summary || ''
   });
-  familyGroups.set(code, events.slice(0, 30));
   res.json({ ok: true });
 });
 
@@ -358,12 +483,66 @@ app.post('/api/group/reply', (req, res) => {
 
   const events = familyGroups.get(code) || [];
   const target = events.find((e) => e.id === eventId);
-  if (!target) {
-    return res.status(404).json({ error: 'Hittade inte frågan.' });
-  }
+  if (!target) return res.status(404).json({ error: 'Hittade inte frågan.' });
 
   target.reply = { verdict, by, text };
+  saveGroupsToDisk();
   res.json({ ok: true });
+});
+
+// ==========================================
+// 6. GENERERA BEVISUNDERLAG FÖR BANK & FÖRSÄKRING
+// ==========================================
+app.post('/api/incident-report', (req, res) => {
+  const {
+    victimName = 'Ej angivet',
+    incidentType = 'Misstänkt bedrägeri',
+    inputContent = '',
+    riskLabel = '',
+    summary = '',
+    advice = '',
+    timestamp = new Date().toLocaleString('sv-SE')
+  } = req.body || {};
+
+  const safe = (s) => String(s || '').replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+
+  const html = `<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Kollad – Incidens- & Bevisunderlag</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #111; max-width: 720px; margin: 32px auto; padding: 0 20px; line-height: 1.5; }
+  .header { border-bottom: 2px solid #111; padding-bottom: 12px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: baseline; }
+  .badge { background: #dc2626; color: #fff; padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 13px; }
+  .box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin: 12px 0; white-space: pre-wrap; word-break: break-word; }
+  h2 { font-size: 16px; margin-top: 22px; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; color: #334155; }
+  .footer { margin-top: 36px; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 12px; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div><strong>KOLLAD SÄKERHETSRAPPORT</strong><br><small>Underlag för bank, polis och försäkringsbolag</small></div>
+    <span class="badge">${safe(riskLabel || 'INCIDENT')}</span>
+  </div>
+  <p><strong>Tidpunkt för analys:</strong> ${safe(timestamp)}<br>
+  <strong>Anmälare / Användare:</strong> ${safe(victimName)}<br>
+  <strong>Kategori:</strong> ${safe(incidentType)}</p>
+
+  <h2>1. Sparat bevismaterial (SMS / Länk / Meddelande)</h2>
+  <div class="box">${safe(inputContent)}</div>
+
+  <h2>2. Teknisk bedömning</h2>
+  <div class="box">${safe(summary)}</div>
+
+  <h2>3. Rekommenderade åtgärder</h2>
+  <div class="box">${safe(advice)}</div>
+
+  <div class="footer">Genererad av Kollad Anti-Bedrägeri. Spara som PDF via webbläsarens utskriftsmeny (Dela → Skriv ut → Spara som PDF).</div>
+</body>
+</html>`;
+
+  res.json({ html });
 });
 
 app.listen(PORT, () => {
