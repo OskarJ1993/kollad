@@ -1,6 +1,4 @@
 const state = {
-  smsActive: true,
-  safariActive: true,
   realtimeActive: true,
   strictLinks: true,
   urgencyDetection: true,
@@ -41,19 +39,20 @@ const state = {
 const navButtons = document.querySelectorAll(".nav-item");
 const tabViews = document.querySelectorAll(".tab-view");
 
-const homeSmsToggle = document.getElementById("homeSmsToggle");
-const protSmsToggle = document.getElementById("protSmsToggle");
-const protSafariToggle = document.getElementById("protSafariToggle");
 const homeRealtimeToggle = document.getElementById("homeRealtimeToggle");
 const protRealtimeToggle = document.getElementById("protRealtimeToggle");
 const rtStrictLinksToggle = document.getElementById("rtStrictLinksToggle");
 const rtUrgencyToggle = document.getElementById("rtUrgencyToggle");
 
-const homeSmsPill = document.getElementById("homeSmsPill");
-const homeSafariPill = document.getElementById("homeSafariPill");
 const homeRealtimePill = document.getElementById("homeRealtimePill");
-const rtStatusDot = document.getElementById("rtStatusDot");
-const rtLiveSummary = document.getElementById("rtLiveSummary");
+const subSmsStatus = document.getElementById("subSmsStatus");
+const subSafariStatus = document.getElementById("subSafariStatus");
+const subEngineStatus = document.getElementById("subEngineStatus");
+
+const incSmsDot = document.getElementById("incSmsDot");
+const incSafariDot = document.getElementById("incSafariDot");
+const incLiveDot = document.getElementById("incLiveDot");
+
 const rtLiveBanner = document.getElementById("rtLiveBanner");
 const rtLiveBannerText = document.getElementById("rtLiveBannerText");
 
@@ -97,30 +96,68 @@ function setStatusPage(pageNum) {
   });
 }
 
+// Swajp sidled på statuskort
+const statusCarousel = document.getElementById("statusCarousel");
+let touchStartX = 0;
+let touchStartY = 0;
+
+if (statusCarousel) {
+  statusCarousel.addEventListener(
+    "touchstart",
+    (e) => {
+      if (!e.touches || e.touches.length === 0) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    },
+    { passive: true }
+  );
+
+  statusCarousel.addEventListener(
+    "touchend",
+    (e) => {
+      if (!e.changedTouches || e.changedTouches.length === 0) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+
+      if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy)) return;
+
+      if (dx < 0 && state.statusPage < 3) {
+        setStatusPage(state.statusPage + 1);
+      } else if (dx > 0 && state.statusPage > 1) {
+        setStatusPage(state.statusPage - 1);
+      }
+    },
+    { passive: true }
+  );
+}
+
 function syncProtectionUI() {
-  homeSmsToggle.checked = state.smsActive;
-  protSmsToggle.checked = state.smsActive;
-  protSafariToggle.checked = state.safariActive;
-  homeRealtimeToggle.checked = state.realtimeActive;
-  protRealtimeToggle.checked = state.realtimeActive;
+  const on = state.realtimeActive;
+  homeRealtimeToggle.checked = on;
+  protRealtimeToggle.checked = on;
   rtStrictLinksToggle.checked = state.strictLinks;
   rtUrgencyToggle.checked = state.urgencyDetection;
 
-  homeSmsPill.textContent = state.smsActive ? "Aktivt" : "Pausat";
-  homeSmsPill.className = state.smsActive ? "badge-active" : "badge-paused";
+  homeRealtimePill.textContent = on ? "Aktivt" : "Pausat";
+  homeRealtimePill.className = on ? "badge-active" : "badge-paused";
 
-  homeSafariPill.textContent = state.safariActive ? "Aktivt" : "Pausat";
-  homeSafariPill.className = state.safariActive ? "badge-active" : "badge-paused";
+  subSmsStatus.textContent = on
+    ? "Ingår i Realtime Guard • Aktivt"
+    : "Pausat (aktivera Realtime Guard)";
+  subSafariStatus.textContent = on
+    ? "Ingår i Realtime Guard • Aktivt"
+    : "Pausat (aktivera Realtime Guard)";
+  subEngineStatus.textContent = on
+    ? "100% lokalt • Ingen data skickas"
+    : "Realtidsanalys är pausad";
 
-  homeRealtimePill.textContent = state.realtimeActive ? "Aktivt" : "Pausat";
-  homeRealtimePill.className = state.realtimeActive ? "badge-active" : "badge-paused";
+  [incSmsDot, incSafariDot, incLiveDot].forEach((el) => {
+    if (!el) return;
+    el.textContent = on ? "✓" : "–";
+    el.classList.toggle("off", !on);
+  });
 
-  rtStatusDot.classList.toggle("off", !state.realtimeActive);
-  rtLiveSummary.textContent = state.realtimeActive
-    ? "Bevakar inmatning, länkar & bluffsignaler direkt"
-    : "Realtidsbevakning är pausad";
-
-  if (!state.realtimeActive) {
+  if (!on) {
     rtLiveBanner.className = "rt-live-banner paused";
     rtLiveBannerText.textContent = "Realtime Guard är pausad – tryck Skanna nu för manuell koll";
   } else {
@@ -205,7 +242,7 @@ function runRealtimePreview(value) {
   const trimmed = (value || "").trim();
   if (!trimmed) {
     rtLiveBanner.className = "rt-live-banner";
-    rtLiveBannerText.textContent = "Realtime Guard bevakar text & länkar i realtid";
+    rtLiveBannerText.textContent = "Realtime Guard bevakar SMS, Safari & länkar";
     return;
   }
 
@@ -215,7 +252,7 @@ function runRealtimePreview(value) {
     rtLiveBannerText.textContent = "Realtime Guard: Bluffsignal upptäckt i texten!";
   } else if (res.level === "warn") {
     rtLiveBanner.className = "rt-live-banner";
-    rtLiveBannerText.textContent = "Realtime Guard: Länk/innehåll upptäckt – granska noga";
+    rtLiveBannerText.textContent = "Realtime Guard: Länk upptäckt – granska noga";
   } else {
     rtLiveBanner.className = "rt-live-banner";
     rtLiveBannerText.textContent = "Realtime Guard aktiv – inga direkta varningstecken";
@@ -290,26 +327,14 @@ document.querySelectorAll(".page-dots .dot").forEach((dot) => {
   dot.addEventListener("click", () => setStatusPage(Number(dot.dataset.page)));
 });
 
-document.getElementById("goToProtectionBtn").addEventListener("click", () => switchTab("tab-protection"));
-document.getElementById("goToRealtimeDetailsBtn").addEventListener("click", () => switchTab("tab-protection"));
+["openGuardDetails1", "openGuardDetails2", "openGuardDetails3"].forEach((id) => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("click", () => switchTab("tab-protection"));
+});
+
 document.getElementById("headerShieldBtn").addEventListener("click", () => switchTab("tab-protection"));
 document.getElementById("headerAlertsBtn").addEventListener("click", () => switchTab("tab-alerts"));
 document.getElementById("openFullRadarBtn").addEventListener("click", () => switchTab("tab-alerts"));
-
-homeSmsToggle.addEventListener("change", (e) => {
-  state.smsActive = e.target.checked;
-  syncProtectionUI();
-});
-
-protSmsToggle.addEventListener("change", (e) => {
-  state.smsActive = e.target.checked;
-  syncProtectionUI();
-});
-
-protSafariToggle.addEventListener("change", (e) => {
-  state.safariActive = e.target.checked;
-  syncProtectionUI();
-});
 
 homeRealtimeToggle.addEventListener("change", (e) => {
   state.realtimeActive = e.target.checked;
@@ -392,10 +417,9 @@ document.getElementById("addReportBtn").addEventListener("click", () => {
 
 document.getElementById("verifySetupBtn").addEventListener("click", () => {
   const feedback = document.getElementById("setupFeedback");
-  feedback.textContent =
-    `SMS-filter: ${state.smsActive ? "Aktivt" : "Avstängt"} • ` +
-    `Safari-skydd: ${state.safariActive ? "Aktivt" : "Avstängt"} • ` +
-    `Realtime Guard: ${state.realtimeActive ? "Aktivt" : "Avstängt"}.`;
+  feedback.textContent = state.realtimeActive
+    ? "Realtime Guard är aktivt och täcker SMS-filtrering, Safari-skydd och direkt länkgranskning."
+    : "Realtime Guard är pausat – slå på reglaget ovan för att aktivera SMS-, Safari- och länkskydd.";
 });
 
 toggleTrialBtn.addEventListener("click", () => {
