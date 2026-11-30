@@ -2,24 +2,34 @@ const state = {
   smsActive: true,
   safariActive: true,
   trialActive: true,
+  radarFilter: "all",
   alerts: [
     {
       id: "postnord-tull",
-      title: "Falskt PostNord-SMS om tullavgift",
-      summary: "SMS ber om kortbetalning på omdirigeringssida innan leverans.",
+      category: "paket",
+      risk: "Hög risk",
+      title: "PostNord: 'Paket har anlänt – betala tullavgift'",
+      meta: "SMS • Vanligast i veckan",
+      summary: "Bluff-SMS ber om kortbetalning på omdirigeringssida innan leverans.",
       shareText: "Varning från Kollad: Falska PostNord-SMS om tullavgift cirkulerar. Klicka inte på länken och ange inga kortuppgifter."
     },
     {
       id: "nytt-nummer",
-      title: "Bluff-SMS: 'Hej mamma, nytt nummer'",
-      summary: "Bedragare låtsas vara anhörig och ber om snabb Swish eller lån.",
-      shareText: "Varning från Kollad: Bedragare skickar SMS om 'nytt nummer' och ber om pengar. Ring alltid upp på numret du redan har sparat."
+      category: "swish",
+      risk: "Hög risk",
+      title: "Swish-bluff: 'Hej mamma, nytt nummer'",
+      meta: "SMS & WhatsApp • Aktiv våg",
+      summary: "Bedragare utger sig för att vara anhörig med trasig mobil och ber om snabb överföring.",
+      shareText: "Varning från Kollad: Bedragare skickar SMS om 'nytt nummer' och ber om Swish. Ring alltid upp på det gamla numret först."
     },
     {
       id: "skatteverket-aterbaring",
-      title: "Falskt meddelande om skatteåterbäring",
+      category: "myndighet",
+      risk: "Varning",
+      title: "Skatteverket: 'Du har ett nytt meddelande'",
+      meta: "SMS & länk • Pågående",
       summary: "Länkar till kopierade inloggningssidor för att komma åt konto- eller kortuppgifter.",
-      shareText: "Varning från Kollad: Se upp för bluffmeddelanden om skatteåterbäring med externa länkar."
+      shareText: "Varning från Kollad: Se upp för falska meddelanden som utger sig för att vara från Skatteverket."
     }
   ]
 };
@@ -42,6 +52,7 @@ const deepCheckTextarea = document.getElementById("deepCheckTextarea");
 const deepCheckBtn = document.getElementById("deepCheckBtn");
 const deepCheckResult = document.getElementById("deepCheckResult");
 
+const homeRadarList = document.getElementById("homeRadarList");
 const alertsFeed = document.getElementById("alertsFeed");
 const alertCountBadge = document.getElementById("alertCountBadge");
 const alertsCounterText = document.getElementById("alertsCounterText");
@@ -144,27 +155,50 @@ function renderResult(container, res) {
 async function shareWarning(text) {
   try {
     if (navigator.share) {
-      await navigator.share({ title: "Kollad – Varning", text });
+      await navigator.share({ title: "Kollad – Bluffvarning", text });
     } else if (navigator.clipboard) {
       await navigator.clipboard.writeText(text);
       alert("Varningen kopierades till urklipp så du kan klistra in den i chatten.");
     }
   } catch {
-    // Avbruten delning ignoreras tyst
+    // Avbruten delning ignoreras
   }
 }
 
-function renderAlerts() {
+function renderRadar() {
   alertCountBadge.textContent = String(state.alerts.length);
   alertsCounterText.textContent = `${state.alerts.length} aktiva`;
-  alertsFeed.innerHTML = "";
 
-  state.alerts.forEach((item) => {
+  // 1. Kompakt Bluffradar på startsidan (de 2 översta)
+  homeRadarList.innerHTML = "";
+  state.alerts.slice(0, 2).forEach((item) => {
+    const row = document.createElement("div");
+    row.className = "radar-row";
+    row.innerHTML = `
+      <div class="radar-row-info">
+        <div class="radar-row-title">${item.title}</div>
+        <div class="radar-row-meta">${item.meta}</div>
+      </div>
+      <button type="button" class="mini-share-btn">Dela varning</button>
+    `;
+    row.querySelector(".mini-share-btn").addEventListener("click", () => shareWarning(item.shareText));
+    homeRadarList.appendChild(row);
+  });
+
+  // 2. Fullständig Bluffradar under fliken Bluffradar
+  const visibleAlerts =
+    state.radarFilter === "all"
+      ? state.alerts
+      : state.alerts.filter((a) => a.category === state.radarFilter);
+
+  alertsFeed.innerHTML = "";
+  visibleAlerts.forEach((item) => {
     const el = document.createElement("div");
     el.className = "alert-item";
     el.innerHTML = `
       <div class="alert-item-top">
         <span class="alert-title">${item.title}</span>
+        <span class="risk-pill">${item.risk}</span>
       </div>
       <p class="alert-msg">${item.summary}</p>
       <button type="button" class="share-btn">Dela varning</button>
@@ -182,6 +216,7 @@ navButtons.forEach((btn) => {
 document.getElementById("goToProtectionBtn").addEventListener("click", () => switchTab("tab-protection"));
 document.getElementById("headerShieldBtn").addEventListener("click", () => switchTab("tab-protection"));
 document.getElementById("headerAlertsBtn").addEventListener("click", () => switchTab("tab-alerts"));
+document.getElementById("openFullRadarBtn").addEventListener("click", () => switchTab("tab-alerts"));
 
 homeSmsToggle.addEventListener("change", (e) => {
   state.smsActive = e.target.checked;
@@ -225,6 +260,33 @@ deepCheckBtn.addEventListener("click", () => {
   renderResult(deepCheckResult, analyzeContent(deepCheckTextarea.value));
 });
 
+document.querySelectorAll(".filter-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll(".filter-pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    state.radarFilter = pill.dataset.filter || "all";
+    renderRadar();
+  });
+});
+
+document.getElementById("addReportBtn").addEventListener("click", () => {
+  const input = document.getElementById("reportTitleInput");
+  const val = input.value.trim();
+  if (!val) return;
+
+  state.alerts.unshift({
+    id: `user-${Date.now()}`,
+    category: "paket",
+    risk: "Rapporterad",
+    title: val,
+    meta: "Inrapporterad nu • Sverige",
+    summary: "Användarrapporterad misstänkt bluff i Kollads Bluffradar.",
+    shareText: `Varning från Kollad: ${val}. Var försiktig med länkar och okända avsändare.`
+  });
+  input.value = "";
+  renderRadar();
+});
+
 document.getElementById("verifySetupBtn").addEventListener("click", () => {
   const feedback = document.getElementById("setupFeedback");
   feedback.textContent =
@@ -237,10 +299,10 @@ toggleTrialBtn.addEventListener("click", () => {
   syncTrialUI();
   trialFeedback.textContent = state.trialActive
     ? "7-dagars gratis provperiod är aktiv (39 kr/mån eller 299 kr/år efter dag 7)."
-    : "Provperiod pausad – du använder nu grundläget med varningslistan.";
+    : "Provperiod pausad – du använder nu grundläget med Bluffradarn.";
 });
 
-// Initiera gränssnitt
+// Initiera
 syncProtectionUI();
 syncTrialUI();
-renderAlerts();
+renderRadar();
