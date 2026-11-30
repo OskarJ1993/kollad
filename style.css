@@ -142,7 +142,15 @@ body {
   border: 1px solid rgba(22, 59, 99, 0.05);
 }
 
-/* Statuskort */
+/* Statussidor & kort */
+.status-page {
+  display: none;
+}
+
+.status-page.active {
+  display: block;
+}
+
 .status-card {
   padding: 14px 18px;
   display: flex;
@@ -166,13 +174,49 @@ body {
   place-items: center;
 }
 
-.safari-disc {
+.safari-disc,
+.realtime-disc {
   width: 44px;
   height: 44px;
   border-radius: 12px;
   background: #eef5ff;
   display: grid;
   place-items: center;
+}
+
+.rt-dot-badge {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 4px rgba(37, 184, 101, 0.18);
+  flex-shrink: 0;
+}
+
+.rt-dot-badge.off {
+  background: #9aa7b6;
+  box-shadow: none;
+}
+
+.rt-mini-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.rt-mini-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.rt-score-pill {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--navy);
+  background: #eaf1fa;
+  padding: 5px 10px;
+  border-radius: 999px;
 }
 
 .card-title {
@@ -254,33 +298,80 @@ input:checked + .slider::before {
   transform: translateX(22px);
 }
 
-/* Prickar */
+/* Klickbara prickar */
 .page-dots {
   display: flex;
   justify-content: center;
-  gap: 7px;
-  margin: 4px 0 10px;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 12px;
 }
 
 .dot {
-  width: 7px;
-  height: 7px;
+  border: none;
+  width: 8px;
+  height: 8px;
+  padding: 0;
   border-radius: 50%;
   background: #c7d1dc;
+  cursor: pointer;
+  transition: width 0.2s ease, background-color 0.2s ease;
 }
 
 .dot.active {
   background: var(--navy);
-  width: 18px;
+  width: 22px;
   border-radius: 999px;
 }
 
-/* Skanna-kort */
+/* Skanna-kort & Realtime Guard live-banner */
 .scan-card,
 .section-card,
 .radar-home-card {
   padding: 16px;
   margin-bottom: 12px;
+}
+
+.rt-live-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--navy);
+  background: #eff5fc;
+  border: 1px solid #d7e5f5;
+  border-radius: 10px;
+  padding: 8px 11px;
+  margin-bottom: 11px;
+}
+
+.rt-live-banner.paused {
+  color: var(--muted);
+  background: #f3f5f8;
+  border-color: var(--border);
+}
+
+.rt-live-banner.alert-hit {
+  color: var(--danger-text);
+  background: var(--danger-soft);
+  border-color: #f3bcbc;
+}
+
+.rt-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  flex-shrink: 0;
+}
+
+.rt-live-banner.paused .rt-pulse-dot {
+  background: #9aa7b6;
+}
+
+.rt-live-banner.alert-hit .rt-pulse-dot {
+  background: var(--danger);
 }
 
 .input-box {
@@ -329,6 +420,31 @@ input:checked + .slider::before {
 
 .primary-scan-btn:hover {
   background: var(--blue-btn-hover);
+}
+
+/* Realtime underalternativ på Skydd-fliken */
+.rt-sub-options {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.rt-check-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.rt-check-row input {
+  accent-color: var(--navy);
+  width: 15px;
+  height: 15px;
 }
 
 /* Bluffradar på Hem */
