@@ -1,246 +1,306 @@
-const state = {
-  smsActive: true,
-  safariActive: true,
-  trialActive: true,
-  alerts: [
-    {
-      id: "postnord-tull",
-      title: "Falskt PostNord-SMS om tullavgift",
-      summary: "SMS ber om kortbetalning på omdirigeringssida innan leverans.",
-      shareText: "Varning från Kollad: Falska PostNord-SMS om tullavgift cirkulerar. Klicka inte på länken och ange inga kortuppgifter."
-    },
-    {
-      id: "nytt-nummer",
-      title: "Bluff-SMS: 'Hej mamma, nytt nummer'",
-      summary: "Bedragare låtsas vara anhörig och ber om snabb Swish eller lån.",
-      shareText: "Varning från Kollad: Bedragare skickar SMS om 'nytt nummer' och ber om pengar. Ring alltid upp på numret du redan har sparat."
-    },
-    {
-      id: "skatteverket-aterbaring",
-      title: "Falskt meddelande om skatteåterbäring",
-      summary: "Länkar till kopierade inloggningssidor för att komma åt konto- eller kortuppgifter.",
-      shareText: "Varning från Kollad: Se upp för bluffmeddelanden om skatteåterbäring med externa länkar."
-    }
-  ]
-};
-
-const navButtons = document.querySelectorAll(".nav-item");
-const tabViews = document.querySelectorAll(".tab-view");
-
-const homeSmsToggle = document.getElementById("homeSmsToggle");
-const protSmsToggle = document.getElementById("protSmsToggle");
-const protSafariToggle = document.getElementById("protSafariToggle");
-const homeSmsPill = document.getElementById("homeSmsPill");
-const homeSafariPill = document.getElementById("homeSafariPill");
-
-const quickScanInput = document.getElementById("quickScanInput");
-const clearScanBtn = document.getElementById("clearScanBtn");
-const quickScanBtn = document.getElementById("quickScanBtn");
-const quickScanResult = document.getElementById("quickScanResult");
-
-const deepCheckTextarea = document.getElementById("deepCheckTextarea");
-const deepCheckBtn = document.getElementById("deepCheckBtn");
-const deepCheckResult = document.getElementById("deepCheckResult");
-
-const alertsFeed = document.getElementById("alertsFeed");
-const alertCountBadge = document.getElementById("alertCountBadge");
-const alertsCounterText = document.getElementById("alertsCounterText");
-
-const toggleTrialBtn = document.getElementById("toggleTrialBtn");
-const trialStatusTag = document.getElementById("trialStatusTag");
-const trialFeedback = document.getElementById("trialFeedback");
-const proBadge = document.getElementById("proBadge");
-
-function switchTab(targetId) {
-  navButtons.forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.target === targetId);
-  });
-  tabViews.forEach((view) => {
-    view.classList.toggle("active", view.id === targetId);
-  });
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-function syncProtectionUI() {
-  homeSmsToggle.checked = state.smsActive;
-  protSmsToggle.checked = state.smsActive;
-  protSafariToggle.checked = state.safariActive;
-
-  homeSmsPill.textContent = state.smsActive ? "Aktivt" : "Pausat";
-  homeSmsPill.className = state.smsActive ? "badge-active" : "badge-paused";
-
-  homeSafariPill.textContent = state.safariActive ? "Aktivt" : "Pausat";
-  homeSafariPill.className = state.safariActive ? "badge-active" : "badge-paused";
-}
-
-function syncTrialUI() {
-  trialStatusTag.textContent = state.trialActive ? "7 dagars trial aktiv" : "Gratisversion (begränsad)";
-  proBadge.textContent = state.trialActive ? "7d Trial" : "Gratis";
-}
-
-function analyzeContent(rawText) {
-  const text = (rawText || "").trim();
-  const lower = text.toLowerCase();
-
-  if (!text) {
-    return {
-      level: "warn",
-      headline: "Klistra in ett SMS eller en länk först",
-      detail: "Skriv eller klistra in meddelandet eller webbadressen du vill kontrollera."
-    };
-  }
-
-  const highRiskSignals = [
-    "tullavgift",
-    "betala avgift",
-    "nytt nummer",
-    "swisha",
-    "skatteåterbäring",
-    "spärrat konto",
-    "verifiera ditt konto",
-    "http://"
-  ];
-
-  const suspiciousDomains = [
-    "-se.com",
-    "postnord-paket",
-    "postnord-avgift",
-    "klarna-kund",
-    "bankid-sakerhet"
-  ];
-
-  const hasHighRisk = highRiskSignals.some((word) => lower.includes(word));
-  const hasBadDomain = suspiciousDomains.some((dom) => lower.includes(dom));
-
-  if (hasHighRisk || hasBadDomain) {
-    return {
-      level: "danger",
-      headline: "Hög risk – sannolikt bluff / smishing",
-      detail: "Klicka inte på länken, skicka inga pengar och lämna aldrig kort- eller BankID-uppgifter via meddelandet."
-    };
-  }
-
-  const hasLink = lower.includes("http://") || lower.includes("https://") || lower.includes("www.");
-  if (hasLink) {
-    return {
-      level: "warn",
-      headline: "Medel risk – granska avsändaren noga",
-      detail: "Meddelandet innehåller en länk. Öppna hellre den officiella appen eller hemsidan direkt i stället för att klicka i SMS:et."
-    };
-  }
-
-  return {
-    level: "safe",
-    headline: "Inga tydliga bluffsignaler hittade",
-    detail: "Texten visar inga klassiska bluffmönster just nu, men var alltid vaksam om någon pressar dig till snabb betalning."
-  };
-}
-
-function renderResult(container, res) {
-  container.className = `result-box ${res.level}`;
-  container.innerHTML = `<strong>${res.headline}</strong><div>${res.detail}</div>`;
-}
-
-async function shareWarning(text) {
-  try {
-    if (navigator.share) {
-      await navigator.share({ title: "Kollad – Varning", text });
-    } else if (navigator.clipboard) {
-      await navigator.clipboard.writeText(text);
-      alert("Varningen kopierades till urklipp så du kan klistra in den i chatten.");
-    }
-  } catch {
-    // Avbruten delning ignoreras tyst
-  }
-}
-
-function renderAlerts() {
-  alertCountBadge.textContent = String(state.alerts.length);
-  alertsCounterText.textContent = `${state.alerts.length} aktiva`;
-  alertsFeed.innerHTML = "";
-
-  state.alerts.forEach((item) => {
-    const el = document.createElement("div");
-    el.className = "alert-item";
-    el.innerHTML = `
-      <div class="alert-item-top">
-        <span class="alert-title">${item.title}</span>
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Kollad – Skydd mot bluff-SMS och falska länkar</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mörkblå toppbanner -->
+    <header class="top-header">
+      <div class="brand-wrap">
+        <div class="brand-shield" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <path d="M12 2.2L4.5 5.3v6.2c0 5.1 3.2 9.4 7.5 10.8 4.3-1.4 7.5-5.7 7.5-10.8V5.3L12 2.2z" fill="#ffffff"/>
+            <path d="M8.6 12.1l2.3 2.4 4.6-4.8" stroke="#163b63" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span class="brand-name">Kollad</span>
+        <span id="proBadge" class="pro-pill">7d Trial</span>
       </div>
-      <p class="alert-msg">${item.summary}</p>
-      <button type="button" class="share-btn">Dela varning</button>
-    `;
-    el.querySelector(".share-btn").addEventListener("click", () => shareWarning(item.shareText));
-    alertsFeed.appendChild(el);
-  });
-}
 
-// Händelser
-navButtons.forEach((btn) => {
-  btn.addEventListener("click", () => switchTab(btn.dataset.target));
-});
+      <div class="header-actions">
+        <button id="headerShieldBtn" class="icon-btn" type="button" title="Skyddsstatus" aria-label="Skyddsstatus">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+            <path d="M12 2.5L5 5.4v5.8c0 4.7 2.9 8.7 7 10 4.1-1.3 7-5.3 7-10V5.4L12 2.5z" stroke="#ffffff" stroke-width="1.9"/>
+            <path d="M9 12l2 2 4-4" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button id="headerAlertsBtn" class="icon-btn" type="button" title="Bluffradar" aria-label="Bluffradar">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+            <path d="M12 4a6 6 0 0 0-6 6v3.8l-1.5 2.2h15L18 13.8V10a6 6 0 0 0-6-6z" stroke="#ffffff" stroke-width="1.9" stroke-linejoin="round"/>
+            <path d="M9.8 18.5a2.4 2.4 0 0 0 4.4 0" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round"/>
+          </svg>
+          <span id="alertCountBadge" class="alert-dot">3</span>
+        </button>
+      </div>
+    </header>
 
-document.getElementById("goToProtectionBtn").addEventListener("click", () => switchTab("tab-protection"));
-document.getElementById("headerShieldBtn").addEventListener("click", () => switchTab("tab-protection"));
-document.getElementById("headerAlertsBtn").addEventListener("click", () => switchTab("tab-alerts"));
+    <!-- Huvudinnehåll -->
+    <main class="main-content">
+      <!-- FLIK 1: HEM -->
+      <section id="tab-home" class="tab-view active" aria-label="Hem">
+        <div class="card status-card">
+          <div class="status-left">
+            <div class="green-shield" aria-hidden="true">
+              <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
+                <path d="M14 2.5L5.5 6v6.8c0 5.6 3.6 10.4 8.5 12 4.9-1.6 8.5-6.4 8.5-12V6L14 2.5z" fill="#25b865"/>
+                <path d="M10.2 14.1l2.6 2.7 5.2-5.4" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div>
+              <div class="card-title">SMS-filter</div>
+              <span id="homeSmsPill" class="badge-active">Aktivt</span>
+            </div>
+          </div>
+          <label class="switch" aria-label="Växla SMS-filter">
+            <input id="homeSmsToggle" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
 
-homeSmsToggle.addEventListener("change", (e) => {
-  state.smsActive = e.target.checked;
-  syncProtectionUI();
-});
+        <div class="card status-card">
+          <div class="status-left">
+            <div class="safari-disc" aria-hidden="true">
+              <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
+                <circle cx="14" cy="14" r="11" fill="#2568c7"/>
+                <circle cx="14" cy="14" r="9.2" stroke="#ffffff" stroke-width="1.2" opacity="0.45"/>
+                <polygon points="17.8,10.2 15.4,15.4 10.2,17.8 12.6,12.6" fill="#ffffff"/>
+                <polygon points="17.8,10.2 15.4,15.4 12.6,12.6" fill="#ff5a5f"/>
+              </svg>
+            </div>
+            <div>
+              <div class="card-title">Safari-skydd</div>
+              <span id="homeSafariPill" class="badge-active">Aktivt</span>
+            </div>
+          </div>
+          <button id="goToProtectionBtn" class="chevron-btn" type="button" aria-label="Öppna skyddsinställningar">›</button>
+        </div>
 
-protSmsToggle.addEventListener("change", (e) => {
-  state.smsActive = e.target.checked;
-  syncProtectionUI();
-});
+        <div class="page-dots" aria-hidden="true">
+          <span class="dot active"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
 
-protSafariToggle.addEventListener("change", (e) => {
-  state.safariActive = e.target.checked;
-  syncProtectionUI();
-});
+        <!-- Snabbskanning -->
+        <div class="card scan-card">
+          <div class="input-box">
+            <svg class="search-svg" viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+              <circle cx="8.8" cy="8.8" r="5.8" stroke="#6f7f92" stroke-width="1.8"/>
+              <path d="M13.2 13.2L17 17" stroke="#6f7f92" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <input
+              id="quickScanInput"
+              type="text"
+              placeholder="Kolla länk eller SMS"
+              autocomplete="off"
+            />
+            <button id="clearScanBtn" class="clear-btn" type="button" aria-label="Rensa text">✕</button>
+          </div>
+          <button id="quickScanBtn" class="primary-scan-btn" type="button">Skanna nu</button>
+          <div id="quickScanResult" class="result-box hidden"></div>
+        </div>
 
-clearScanBtn.addEventListener("click", () => {
-  quickScanInput.value = "";
-  quickScanResult.className = "result-box hidden";
-  quickScanInput.focus();
-});
+        <!-- Bluffradar direkt på startsidan -->
+        <div class="card radar-home-card">
+          <div class="radar-header">
+            <div class="radar-title-wrap">
+              <span class="radar-pulse" aria-hidden="true"></span>
+              <div>
+                <h2 class="radar-heading">Bluffradar – Sverige just nu</h2>
+                <span class="radar-sub">Förhöjd aktivitet • Uppdaterad idag</span>
+              </div>
+            </div>
+            <button id="openFullRadarBtn" class="text-link-btn" type="button">Visa alla ›</button>
+          </div>
 
-quickScanBtn.addEventListener("click", () => {
-  renderResult(quickScanResult, analyzeContent(quickScanInput.value));
-});
+          <div id="homeRadarList" class="home-radar-list"></div>
+        </div>
+      </section>
 
-quickScanInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") {
-    renderResult(quickScanResult, analyzeContent(quickScanInput.value));
-  }
-});
+      <!-- FLIK 2: SKYDD -->
+      <section id="tab-protection" class="tab-view" aria-label="Skydd">
+        <div class="card section-card">
+          <h2 class="section-heading">Bakgrundsskydd</h2>
+          <p class="section-sub">Hantera SMS-filtrering och realtidsskydd i Safari. All analys sker lokalt på enheten utan att meddelanden skickas iväg.</p>
 
-document.querySelectorAll(".chip-btn").forEach((chip) => {
-  chip.addEventListener("click", () => {
-    deepCheckTextarea.value = chip.dataset.sample || "";
-    renderResult(deepCheckResult, analyzeContent(deepCheckTextarea.value));
-  });
-});
+          <div class="toggle-row">
+            <div>
+              <div class="row-title">KolladSMSFilter</div>
+              <div class="row-desc">Filtrerar bluff-SMS från okända avsändare</div>
+            </div>
+            <label class="switch">
+              <input id="protSmsToggle" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
 
-deepCheckBtn.addEventListener("click", () => {
-  renderResult(deepCheckResult, analyzeContent(deepCheckTextarea.value));
-});
+          <div class="divider"></div>
 
-document.getElementById("verifySetupBtn").addEventListener("click", () => {
-  const feedback = document.getElementById("setupFeedback");
-  feedback.textContent =
-    `SMS-filter: ${state.smsActive ? "Aktivt" : "Avstängt"} • Safari-skydd: ${state.safariActive ? "Aktivt" : "Avstängt"}. ` +
-    "I skarp iOS-app synkas detta mot KolladSMSFilter och KolladSafariGuard.";
-});
+          <div class="toggle-row">
+            <div>
+              <div class="row-title">KolladSafariGuard</div>
+              <div class="row-desc">Varnar för falska inloggnings- och betalningslänkar</div>
+            </div>
+            <label class="switch">
+              <input id="protSafariToggle" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
 
-toggleTrialBtn.addEventListener("click", () => {
-  state.trialActive = !state.trialActive;
-  syncTrialUI();
-  trialFeedback.textContent = state.trialActive
-    ? "7-dagars gratis provperiod är aktiv (39 kr/mån eller 299 kr/år efter dag 7)."
-    : "Provperiod pausad – du använder nu grundläget med varningslistan.";
-});
+        <div class="card section-card">
+          <h3 class="section-heading">Aktivera i iOS Inställningar</h3>
+          <ol class="guide-list">
+            <li>Öppna <strong>Inställningar → Appar → Meddelanden → Okända och skräp</strong> och slå på <strong>KolladSMSFilter</strong>.</li>
+            <li>Öppna <strong>Inställningar → Appar → Safari → Tillägg</strong> och aktivera <strong>KolladSafariGuard</strong>.</li>
+            <li>Ge behörighet för <em>Alla webbplatser</em> om du vill ha fullt länkskydd i Safari.</li>
+          </ol>
+          <button id="verifySetupBtn" class="secondary-btn" type="button">Kontrollera status nu</button>
+          <div id="setupFeedback" class="helper-note"></div>
+        </div>
+      </section>
 
-// Initiera gränssnitt
-syncProtectionUI();
-syncTrialUI();
-renderAlerts();
+      <!-- FLIK 3: KOLLA -->
+      <section id="tab-check" class="tab-view" aria-label="Kolla">
+        <div class="card section-card">
+          <h2 class="section-heading">Kontrollera SMS eller länk</h2>
+          <p class="section-sub">Klistra in ett helt meddelande eller en misstänkt webbadress för omedelbar riskbedömning.</p>
+
+          <textarea
+            id="deepCheckTextarea"
+            class="textarea-box"
+            rows="4"
+            placeholder="Exempel: PostNord: Ditt paket har tullavgift. Bekräfta här: https://postnord-paket-se.example/betala"
+          ></textarea>
+
+          <div class="sample-chips">
+            <button type="button" class="chip-btn" data-sample="PostNord: Ditt paket har tullavgift på 34 kr. Klicka här: http://postnord-avgift-se.com/pay">Testa PostNord-bluff</button>
+            <button type="button" class="chip-btn" data-sample="Hej mamma, jag har tappat mobilen och skriver från nytt nummer. Kan du swisha 1200 kr?">Testa Swish-bluff</button>
+            <button type="button" class="chip-btn" data-sample="1177 Vårdguiden: Din tid på vårdcentralen är bokad torsdag kl 09:30.">Testa äkta SMS</button>
+          </div>
+
+          <button id="deepCheckBtn" class="primary-scan-btn" type="button">Analysera meddelande</button>
+          <div id="deepCheckResult" class="result-box hidden"></div>
+        </div>
+      </section>
+
+      <!-- FLIK 4: BLUFFRADAR (VARNINGAR) -->
+      <section id="tab-alerts" class="tab-view" aria-label="Bluffradar">
+        <div class="card section-card">
+          <div class="row-between">
+            <div class="radar-title-wrap">
+              <span class="radar-pulse" aria-hidden="true"></span>
+              <h2 class="section-heading" style="margin: 0;">Bluffradar</h2>
+            </div>
+            <span class="count-tag" id="alertsCounterText">3 aktiva</span>
+          </div>
+          <p class="section-sub" style="margin-top: 6px;">Aktuella bedrägerivågor i Sverige. Dela en varning till anhöriga innan de hinner klicka.</p>
+
+          <div class="filter-pills" id="radarFilterBar">
+            <button type="button" class="filter-pill active" data-filter="all">Alla</button>
+            <button type="button" class="filter-pill" data-filter="paket">Paket &amp; tull</button>
+            <button type="button" class="filter-pill" data-filter="swish">Swish &amp; anhörig</button>
+            <button type="button" class="filter-pill" data-filter="myndighet">Myndighet &amp; bank</button>
+          </div>
+
+          <div id="alertsFeed" class="alerts-stack"></div>
+        </div>
+
+        <div class="card section-card">
+          <h3 class="section-heading">Rapportera misstänkt bluff</h3>
+          <p class="section-sub">Fått ett nytt bluff-SMS? Lägg till en kort varning så syns den i din Bluffradar.</p>
+          <input id="reportTitleInput" class="report-input" type="text" placeholder="T.ex. Falskt SMS från DHL om leverans" />
+          <button id="addReportBtn" class="secondary-btn" type="button">Lägg till i Bluffradarn</button>
+        </div>
+      </section>
+
+      <!-- FLIK 5: INSTÄLLNINGAR -->
+      <section id="tab-settings" class="tab-view" aria-label="Inställningar">
+        <div class="card section-card">
+          <div class="row-between">
+            <h2 class="section-heading">Kollad Pro</h2>
+            <span class="pro-status-tag" id="trialStatusTag">7 dagars gratis provperiod</span>
+          </div>
+          <p class="section-sub">
+            Gratisversionen ger grundkoll och Bluffradarn. Med Kollad Pro får du automatiskt SMS-filter, Safari-skydd och obegränsade analyser.
+          </p>
+
+          <div class="plan-box">
+            <div class="plan-price">39 kr / mån <span class="plan-alt">eller 299 kr / år</span></div>
+            <div class="plan-timeline">Dag 1: Fullt skydd • Dag 5: Påminnelse • Dag 7: Löpande Pro (kan avslutas när som helst)</div>
+          </div>
+
+          <button id="toggleTrialBtn" class="primary-scan-btn" type="button">Hantera 7-dagars provperiod</button>
+          <div id="trialFeedback" class="helper-note"></div>
+        </div>
+
+        <div class="card section-card">
+          <h3 class="section-heading">App &amp; integritet</h3>
+          <div class="info-row">
+            <span>Lokal databehandling</span>
+            <strong>Påslagen</strong>
+          </div>
+          <div class="info-row">
+            <span>Språk &amp; region</span>
+            <strong>Svenska (SE)</strong>
+          </div>
+          <div class="info-row">
+            <span>Version</span>
+            <strong>1.0.0 (Capacitor)</strong>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottenmeny med 5 flikar och rena SVG-ikoner -->
+    <nav class="bottom-nav" aria-label="Huvudmeny">
+      <button class="nav-item active" data-target="tab-home" type="button">
+        <svg class="nav-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
+          <path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H14v-5.5h-4v5.5H5.5A1.5 1.5 0 0 1 4 19v-8.5z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+        </svg>
+        <span class="nav-label">Hem</span>
+      </button>
+
+      <button class="nav-item" data-target="tab-protection" type="button">
+        <svg class="nav-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
+          <path d="M12 3L5 6v5.8c0 4.6 2.9 8.6 7 9.9 4.1-1.3 7-5.3 7-9.9V6l-7-3z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+          <path d="M9.2 12l2 2 3.8-4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="nav-label">Skydd</span>
+      </button>
+
+      <button class="nav-item nav-center-item" data-target="tab-check" type="button">
+        <span class="center-check-circle" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <path d="M6.5 12.5l3.7 3.7 7.3-7.7" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="nav-label">Kolla</span>
+      </button>
+
+      <button class="nav-item" data-target="tab-alerts" type="button">
+        <svg class="nav-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.9"/>
+          <circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M12 12l5.5-5.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+        </svg>
+        <span class="nav-label">Bluffradar</span>
+      </button>
+
+      <button class="nav-item" data-target="tab-settings" type="button">
+        <svg class="nav-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.9"/>
+          <path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.6 1.6 0 0 0-1.4 1z" stroke="currentColor" stroke-width="1.6"/>
+        </svg>
+        <span class="nav-label">Inställningar</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
