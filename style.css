@@ -7,6 +7,7 @@
   --green-soft: #e6f7ed;
   --amber-soft: #fff6e5;
   --amber-text: #8a5200;
+  --danger: #d9383a;
   --danger-soft: #fdecec;
   --danger-text: #a61b1b;
   --bg: #eef2f6;
@@ -24,6 +25,10 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+button:focus {
+  outline: none;
+}
+
 html,
 body {
   margin: 0;
@@ -37,18 +42,17 @@ body {
   max-width: 460px;
   min-height: 100dvh;
   margin: 0 auto;
-  background: #f5f7fa;
+  background: #f3f6fa;
   display: flex;
   flex-direction: column;
   position: relative;
-  box-shadow: 0 0 30px rgba(15, 41, 70, 0.08);
 }
 
-/* Mörkblå toppbanner */
+/* Toppbanner */
 .top-header {
   background: linear-gradient(180deg, var(--navy) 0%, var(--navy-dark) 100%);
   color: #ffffff;
-  padding: calc(14px + env(safe-area-inset-top)) 18px 22px;
+  padding: calc(14px + env(safe-area-inset-top)) 18px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -78,7 +82,7 @@ body {
   font-weight: 700;
   background: rgba(255, 255, 255, 0.16);
   color: #ffffff;
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
 }
 
@@ -101,10 +105,6 @@ body {
   cursor: pointer;
 }
 
-.icon-btn:active {
-  transform: scale(0.96);
-}
-
 .alert-dot {
   position: absolute;
   top: -2px;
@@ -121,10 +121,10 @@ body {
   place-items: center;
 }
 
-/* Innehållsytor */
+/* Huvudinnehåll */
 .main-content {
   flex: 1;
-  padding: 14px 16px 92px;
+  padding: 14px 16px calc(92px + env(safe-area-inset-bottom));
 }
 
 .tab-view {
@@ -142,13 +142,13 @@ body {
   border: 1px solid rgba(22, 59, 99, 0.05);
 }
 
-/* Statuskort på Hem */
+/* Statuskort */
 .status-card {
-  padding: 16px 18px;
+  padding: 14px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .status-left {
@@ -173,7 +173,6 @@ body {
   background: #eef5ff;
   display: grid;
   place-items: center;
-  font-size: 24px;
 }
 
 .card-title {
@@ -255,12 +254,12 @@ input:checked + .slider::before {
   transform: translateX(22px);
 }
 
-/* Prickar under statuskorten */
+/* Prickar */
 .page-dots {
   display: flex;
   justify-content: center;
   gap: 7px;
-  margin: 6px 0 12px;
+  margin: 4px 0 10px;
 }
 
 .dot {
@@ -276,11 +275,12 @@ input:checked + .slider::before {
   border-radius: 999px;
 }
 
-/* Snabbkontroll-kort */
+/* Skanna-kort */
 .scan-card,
-.section-card {
+.section-card,
+.radar-home-card {
   padding: 16px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .input-box {
@@ -310,7 +310,7 @@ input:checked + .slider::before {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  font-size: 12px;
+  font-size: 11px;
   cursor: pointer;
 }
 
@@ -331,10 +331,98 @@ input:checked + .slider::before {
   background: var(--blue-btn-hover);
 }
 
-.primary-scan-btn:active {
-  transform: scale(0.99);
+/* Bluffradar på Hem */
+.radar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
 }
 
+.radar-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.radar-pulse {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 0 4px rgba(217, 56, 58, 0.18);
+  flex-shrink: 0;
+}
+
+.radar-heading {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.radar-sub {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.text-link-btn {
+  border: none;
+  background: transparent;
+  color: var(--blue-btn);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.home-radar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.radar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: #f8fafc;
+  border: 1px solid #e6ecf2;
+}
+
+.radar-row-info {
+  min-width: 0;
+}
+
+.radar-row-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.radar-row-meta {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.mini-share-btn {
+  border: none;
+  background: #eaf1fa;
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Övriga vyer */
 .secondary-btn {
   width: 100%;
   border: 1.5px solid var(--navy);
@@ -348,34 +436,42 @@ input:checked + .slider::before {
   margin-top: 10px;
 }
 
-.textarea-box {
+.textarea-box,
+.report-input {
   width: 100%;
   border: 1.5px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 12px;
+  padding: 11px 12px;
   font-family: inherit;
   font-size: 14px;
   color: var(--text);
-  resize: vertical;
   margin-bottom: 10px;
 }
 
-.sample-chips {
+.sample-chips,
+.filter-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 7px;
   margin-bottom: 12px;
 }
 
-.chip-btn {
+.chip-btn,
+.filter-pill {
   border: 1px solid var(--border);
   background: #f3f6fa;
   color: var(--navy);
   font-size: 12px;
   font-weight: 600;
-  padding: 6px 10px;
+  padding: 6px 11px;
   border-radius: 999px;
   cursor: pointer;
+}
+
+.filter-pill.active {
+  background: var(--navy);
+  color: #ffffff;
+  border-color: var(--navy);
 }
 
 .section-heading {
@@ -420,7 +516,6 @@ input:checked + .slider::before {
   padding-left: 18px;
   font-size: 13px;
   line-height: 1.55;
-  color: var(--text);
 }
 
 .guide-list li {
@@ -463,7 +558,6 @@ input:checked + .slider::before {
   border: 1px solid #aee5c6;
 }
 
-/* Varningar */
 .row-between {
   display: flex;
   align-items: center;
@@ -499,12 +593,21 @@ input:checked + .slider::before {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
 }
 
 .alert-title {
   font-size: 14px;
   font-weight: 700;
+}
+
+.risk-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--danger-soft);
+  color: var(--danger-text);
 }
 
 .alert-msg {
@@ -525,7 +628,6 @@ input:checked + .slider::before {
   cursor: pointer;
 }
 
-/* Inställningar & Pro */
 .plan-box {
   background: #f3f7fc;
   border: 1px solid #d5e2f2;
@@ -574,7 +676,7 @@ input:checked + .slider::before {
   max-width: 460px;
   background: #ffffff;
   border-top: 1px solid var(--border);
-  padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
+  padding: 7px 6px calc(9px + env(safe-area-inset-bottom));
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   align-items: end;
@@ -588,18 +690,13 @@ input:checked + .slider::before {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   cursor: pointer;
   padding: 2px 0;
 }
 
 .nav-item.active {
   color: var(--blue-btn);
-}
-
-.nav-ico {
-  font-size: 18px;
-  line-height: 1.1;
 }
 
 .nav-label {
@@ -613,15 +710,13 @@ input:checked + .slider::before {
 }
 
 .center-check-circle {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: var(--blue-btn);
   color: #ffffff;
-  font-size: 20px;
-  font-weight: 800;
   display: grid;
   place-items: center;
-  margin-top: -16px;
+  margin-top: -18px;
   box-shadow: 0 5px 12px rgba(37, 104, 199, 0.35);
 }
