@@ -180,7 +180,7 @@
           <div class="sample-chips">
             <button type="button" class="chip-btn" data-sample="PostNord: Ditt paket har tullavgift på 34 kr. Klicka här: http://postnord-avgift-se.com/pay">Testa PostNord-bluff</button>
             <button type="button" class="chip-btn" data-sample="Hej mamma, jag har tappat mobilen och skriver från nytt nummer. Kan du swisha 1200 kr?">Testa Swish-bluff</button>
-            <button type="button" class="chip-btn" data-sample="1177 Vårdguiden: Din tid på vårdcentralen är bokad torsdag kl 09:30.">Testa äkta SMS</button>
+            <button type="button" class="chip-btn" data-sample="1177 Vårdguiden: Din tid på vårdcentralen i Norrköping är bokad torsdag kl 09:30.">Testa äkta SMS</button>
           </div>
 
           <button id="deepCheckBtn" class="primary-scan-btn" type="button">Analysera meddelande</button>
@@ -256,46 +256,57 @@
       </section>
     </main>
 
-    <!-- Bottenmeny med 5 flikar och rena SVG-ikoner -->
+    <!-- Bottenmeny med 5 flikar och duotone-ikoner -->
     <nav class="bottom-nav" aria-label="Huvudmeny">
       <button class="nav-item active" data-target="tab-home" type="button">
-        <svg class="nav-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
-          <path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H14v-5.5h-4v5.5H5.5A1.5 1.5 0 0 1 4 19v-8.5z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
-        </svg>
+        <span class="nav-icon-wrap" aria-hidden="true">
+          <svg class="nav-svg" viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <path d="M3.8 10.6L12 3.8l8.2 6.8V19a1.8 1.8 0 0 1-1.8 1.8H5.6A1.8 1.8 0 0 1 3.8 19v-8.4z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M9.8 20.8v-6.2h4.4v6.2" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </span>
         <span class="nav-label">Hem</span>
       </button>
 
       <button class="nav-item" data-target="tab-protection" type="button">
-        <svg class="nav-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
-          <path d="M12 3L5 6v5.8c0 4.6 2.9 8.6 7 9.9 4.1-1.3 7-5.3 7-9.9V6l-7-3z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
-          <path d="M9.2 12l2 2 3.8-4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+        <span class="nav-icon-wrap" aria-hidden="true">
+          <svg class="nav-svg" viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <path d="M12 2.8L4.8 5.8v5.9c0 4.8 3.1 9 7.2 10.4 4.1-1.4 7.2-5.6 7.2-10.4V5.8L12 2.8z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M9 12l2 2.1 4-4.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
         <span class="nav-label">Skydd</span>
       </button>
 
       <button class="nav-item nav-center-item" data-target="tab-check" type="button">
         <span class="center-check-circle" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
-            <path d="M6.5 12.5l3.7 3.7 7.3-7.7" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+            <path d="M12 3.2L5.5 6v5.4c0 4.3 2.8 8.1 6.5 9.4 3.7-1.3 6.5-5.1 6.5-9.4V6L12 3.2z" fill="rgba(255,255,255,0.22)"/>
+            <path d="M8.8 12.2l2.2 2.3 4.4-4.5" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </span>
         <span class="nav-label">Kolla</span>
       </button>
 
       <button class="nav-item" data-target="tab-alerts" type="button">
-        <svg class="nav-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.9"/>
-          <circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.6"/>
-          <path d="M12 12l5.5-5.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
-        </svg>
+        <span class="nav-icon-wrap" aria-hidden="true">
+          <svg class="nav-svg" viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <circle cx="12" cy="12" r="8.6" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2"/>
+            <circle cx="12" cy="12" r="4.3" stroke="currentColor" stroke-width="1.7" stroke-dasharray="2.4 2"/>
+            <circle cx="12" cy="12" r="1.7" fill="currentColor"/>
+            <path d="M12 12l5.2-5.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
         <span class="nav-label">Bluffradar</span>
       </button>
 
       <button class="nav-item" data-target="tab-settings" type="button">
-        <svg class="nav-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.9"/>
-          <path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.6 1.6 0 0 0-1.4 1z" stroke="currentColor" stroke-width="1.6"/>
-        </svg>
+        <span class="nav-icon-wrap" aria-hidden="true">
+          <svg class="nav-svg" viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <path d="M19.4 13.5a7.5 7.5 0 0 0 0-3l2-1.6a.6.6 0 0 0 .1-.7l-1.9-3.3a.6.6 0 0 0-.7-.3l-2.4 1a7.6 7.6 0 0 0-2.6-1.5l-.4-2.5a.6.6 0 0 0-.6-.5h-3.8a.6.6 0 0 0-.6.5l-.4 2.5a7.6 7.6 0 0 0-2.6 1.5l-2.4-1a.6.6 0 0 0-.7.3L2.7 8.2a.6.6 0 0 0 .1.7l2 1.6a7.5 7.5 0 0 0 0 3l-2 1.6a.6.6 0 0 0-.1.7l1.9 3.3c.2.3.5.4.7.3l2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5c.1.3.3.5.6.5h3.8c.3 0 .5-.2.6-.5l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1c.3.1.6 0 .7-.3l1.9-3.3a.6.6 0 0 0-.1-.7l-2-1.6z" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <circle cx="12" cy="12" r="2.8" fill="#ffffff" stroke="currentColor" stroke-width="2"/>
+          </svg>
+        </span>
         <span class="nav-label">Inställningar</span>
       </button>
     </nav>
