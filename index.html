@@ -2,467 +2,245 @@
 <html lang="sv">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0b1120" />
-  <title>Kollad – Din säkerhetsvakt</title>
-  <link rel="stylesheet" href="style.css?v=8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Kollad – Skydd mot bluff-SMS och falska länkar</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- TOP HEADER -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-badge" aria-hidden="true">
-          <img src="./assets/bilder/kollad-icon.png" alt="Kollad" class="brand-logo" />
+    <!-- Toppbanner i mörkblått -->
+    <header class="top-header">
+      <div class="brand-wrap">
+        <div class="brand-shield" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+            <path d="M12 2.2L4.5 5.3v6.2c0 5.1 3.2 9.4 7.5 10.8 4.3-1.4 7.5-5.7 7.5-10.8V5.3L12 2.2z" fill="#ffffff"/>
+            <path d="M8.6 12.1l2.3 2.4 4.6-4.8" stroke="#163b63" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </div>
-        <div>
-          <h1 class="brand-title">Kollad</h1>
-          <p class="brand-sub">Säkerhetsvakt mot bedrägerier</p>
-        </div>
+        <span class="brand-name">Kollad</span>
+        <span id="proBadge" class="pro-pill">7d Trial</span>
       </div>
 
-      <div class="topbar-actions">
-        <button id="openProBtn" class="pill-btn pill-pro" type="button">PRO</button>
-        <button id="openSettingsBtn" class="icon-btn" type="button" aria-label="Inställningar">⚙️</button>
+      <div class="header-actions">
+        <button id="headerShieldBtn" class="icon-btn" type="button" title="Skyddsstatus" aria-label="Skyddsstatus">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+            <path d="M12 2.5L5 5.4v5.8c0 4.7 2.9 8.7 7 10 4.1-1.3 7-5.3 7-10V5.4L12 2.5z" stroke="#ffffff" stroke-width="1.9"/>
+            <path d="M9 12l2 2 4-4" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button id="headerAlertsBtn" class="icon-btn" type="button" title="Senaste varningar" aria-label="Senaste varningar">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+            <path d="M12 4a6 6 0 0 0-6 6v3.8l-1.5 2.2h15L18 13.8V10a6 6 0 0 0-6-6z" stroke="#ffffff" stroke-width="1.9" stroke-linejoin="round"/>
+            <path d="M9.8 18.5a2.4 2.4 0 0 0 4.4 0" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round"/>
+          </svg>
+          <span id="alertCountBadge" class="alert-dot">2</span>
+        </button>
       </div>
     </header>
 
-    <!-- MAIN CONTENT -->
-    <main class="content">
-      <!-- TAB 1: HEM -->
-      <section id="tab-home" class="tab-panel active">
-        <!-- Guard Live Card -->
-        <div class="card guard-card">
-          <div class="guard-row">
-            <div>
-              <span id="guardStatusBadge" class="status-pill status-on">● Guard Live Aktivt</span>
-              <h2 class="card-title mt-8">Skyddad i vardagen</h2>
-              <p class="muted small">Blockerade hot idag: <strong id="blockedTodayCount">0</strong></p>
+    <!-- Huvudinnehåll per flik -->
+    <main class="main-content">
+      <!-- FLIK 1: HEM -->
+      <section id="tab-home" class="tab-view active" aria-label="Hem">
+        <div class="card status-card" id="homeSmsCard">
+          <div class="status-left">
+            <div class="green-shield" aria-hidden="true">
+              <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
+                <path d="M14 2.5L5.5 6v6.8c0 5.6 3.6 10.4 8.5 12 4.9-1.6 8.5-6.4 8.5-12V6L14 2.5z" fill="#25b865"/>
+                <path d="M10.2 14.1l2.6 2.7 5.2-5.4" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
             </div>
-            <label class="switch" aria-label="Slå på eller av Guard Live">
-              <input id="guardToggle" type="checkbox" checked />
+            <div>
+              <div class="card-title">SMS-filter</div>
+              <span id="homeSmsPill" class="badge-active">Aktivt</span>
+            </div>
+          </div>
+          <label class="switch" aria-label="Växla SMS-filter">
+            <input id="homeSmsToggle" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="card status-card" id="homeSafariCard">
+          <div class="status-left">
+            <div class="safari-disc" aria-hidden="true">🧭</div>
+            <div>
+              <div class="card-title">Safari-skydd</div>
+              <span id="homeSafariPill" class="badge-active">Aktivt</span>
+            </div>
+          </div>
+          <button id="goToProtectionBtn" class="chevron-btn" type="button" aria-label="Öppna skyddsinställningar">›</button>
+        </div>
+
+        <div class="page-dots" aria-hidden="true">
+          <span class="dot active"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
+
+        <div class="card scan-card">
+          <div class="input-box">
+            <span class="search-ico" aria-hidden="true">🔍</span>
+            <input
+              id="quickScanInput"
+              type="text"
+              placeholder="Kolla länk eller SMS"
+              autocomplete="off"
+            />
+            <button id="clearScanBtn" class="clear-btn" type="button" aria-label="Rensa text">✕</button>
+          </div>
+          <button id="quickScanBtn" class="primary-scan-btn" type="button">Skanna nu</button>
+          <div id="quickScanResult" class="result-box hidden"></div>
+        </div>
+      </section>
+
+      <!-- FLIK 2: SKYDD (SMSFilter, SafariGuard & Aktiveringsguide) -->
+      <section id="tab-protection" class="tab-view" aria-label="Skydd">
+        <div class="card section-card">
+          <h2 class="section-heading">Bakgrundsskydd</h2>
+          <p class="section-sub">Hantera SMS-filtrering och realtidsskydd i Safari. All analys sker lokalt utan att meddelanden skickas iväg.</p>
+
+          <div class="toggle-row">
+            <div>
+              <div class="row-title">KolladSMSFilter</div>
+              <div class="row-desc">Filtrerar bluff-SMS från okända avsändare</div>
+            </div>
+            <label class="switch">
+              <input id="protSmsToggle" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="toggle-row">
+            <div>
+              <div class="row-title">KolladSafariGuard</div>
+              <div class="row-desc">Varnar för falska inloggnings- och betalningslänkar</div>
+            </div>
+            <label class="switch">
+              <input id="protSafariToggle" type="checkbox" checked />
               <span class="slider"></span>
             </label>
           </div>
         </div>
 
-        <!-- Quick Check Card -->
-        <div class="card">
-          <div class="card-header-row">
-            <h2 class="card-title">Snabbkoll</h2>
-            <span class="muted tiny">Länk, SMS, mejl eller telefonnummer</span>
-          </div>
+        <div class="card section-card">
+          <h3 class="section-heading">Aktivera i iOS Inställningar</h3>
+          <ol class="guide-list">
+            <li>Öppna <strong>Inställningar → Appar → Meddelanden → Okända och skräp</strong> och slå på <strong>KolladSMSFilter</strong>.</li>
+            <li>Öppna <strong>Inställningar → Appar → Safari → Tillägg</strong> och aktivera <strong>KolladSafariGuard</strong>.</li>
+            <li>Ge behörighet för <em>Alla webbplatser</em> om du vill ha fullt länkskydd i Safari.</li>
+          </ol>
+          <button id="verifySetupBtn" class="secondary-btn" type="button">Kontrollera status nu</button>
+          <div id="setupFeedback" class="helper-note"></div>
+        </div>
+      </section>
+
+      <!-- FLIK 3: KOLLA (Djupanalys av SMS, länk & avsändare) -->
+      <section id="tab-check" class="tab-view" aria-label="Kolla">
+        <div class="card section-card">
+          <h2 class="section-heading">Kontrollera SMS eller länk</h2>
+          <p class="section-sub">Klistra in ett helt meddelande eller en misstänkt webbadress för omedelbar riskbedömning.</p>
 
           <textarea
-            id="checkInput"
-            rows="3"
-            maxlength="500"
-            placeholder="Klistra in misstänkt SMS, länk, mejl eller telefonnummer här..."
+            id="deepCheckTextarea"
+            class="textarea-box"
+            rows="4"
+            placeholder="Exempel: PostNord: Ditt paket har tullavgift. Bekräfta här: https://postnord-paket-se.example/betala"
           ></textarea>
 
-          <div class="input-meta-row">
-            <span id="charCount" class="muted tiny">0 / 500</span>
-            <div class="quick-actions-inline">
-              <button id="pasteBtn" class="text-btn" type="button">📋 Klistra in</button>
-              <button id="clearInputBtn" class="text-btn" type="button">Rensa</button>
-            </div>
+          <div class="sample-chips">
+            <button type="button" class="chip-btn" data-sample="PostNord: Ditt paket har tullavgift på 34 kr. Klicka här: http://postnord-avgift-se.com/pay">Testa PostNord-bluff</button>
+            <button type="button" class="chip-btn" data-sample="Hej mamma, jag har tappat mobilen och skriver från nytt nummer. Kan du swisha 1200 kr?">Testa Swish-bluff</button>
+            <button type="button" class="chip-btn" data-sample="1177 Vårdguiden: Din tid på vårdcentralen i Norrköping är bokad torsdag kl 09:30.">Testa äkta SMS</button>
           </div>
 
-          <!-- Skärmdumps-skanner -->
-          <div class="scan-row">
-            <input id="screenshotInput" type="file" accept="image/*" hidden />
-            <button id="scanScreenshotBtn" class="btn btn-secondary btn-full" type="button">
-              📸 Välj skärmdump / Foto att granska
-            </button>
-          </div>
-
-          <!-- Testexempel -->
-          <div class="chips-row">
-            <button class="chip example-chip" type="button" data-example="PostNord: Ditt paket har fastnat i tullen. Betala 19 kr via https://postnord-leverans-se.info för utlämning.">📦 Paket-SMS</button>
-            <button class="chip example-chip" type="button" data-example="Viktigt från BankID: Ditt ID håller på att spärras. Logga in omgående på bankid-sakerhet.com">🏦 BankID-fälla</button>
-            <button class="chip example-chip" type="button" data-example="Säljaren säger: Swisha 850 kr för frakten så skickar jag paketet direkt med spårning.">💸 Swisha-förskott</button>
-          </div>
-
-          <button id="checkSubmitBtn" class="btn btn-primary btn-full mt-12" type="button">
-            🔍 KOLLA NU
-          </button>
-
-          <!-- Resultatbox -->
-          <div id="checkResultBox" class="result-box hidden" role="status" aria-live="polite">
-            <div class="result-header">
-              <span id="resultRiskBadge" class="risk-badge">BEDÖMNING</span>
-              <span id="resultSourceTag" class="muted tiny"></span>
-            </div>
-            <p id="resultSummary" class="result-summary"></p>
-            <p id="resultAdvice" class="result-advice"></p>
-
-            <div class="result-actions">
-              <button id="askFamilyResultBtn" class="btn btn-warning btn-sm" type="button">
-                👨‍👩‍👧 Fråga min anhörig
-              </button>
-              <button id="shareResultBtn" class="btn btn-secondary btn-sm" type="button">
-                📤 Dela varning
-              </button>
-            </div>
-          </div>
-
-          <!-- Senaste 5 kontroller -->
-          <div id="recentHistoryWrap" class="mt-16 hidden">
-            <p class="muted tiny mb-6">Senaste kontroller (tryck för att fylla i igen):</p>
-            <div id="recentHistoryList" class="history-chips"></div>
-          </div>
-        </div>
-
-        <!-- Dagens säkerhetstips + Marketplace-genväg -->
-        <div class="card">
-          <div class="card-header-row">
-            <span class="muted tiny">💡 DAGENS SÄKERHETSTIPS</span>
-            <button id="nextTipBtn" class="text-btn tiny" type="button">Nytt tips →</button>
-          </div>
-          <p id="dailyTipText" class="small mt-6">
-            Banker och myndigheter ber dig aldrig logga in eller signera med BankID via en länk i ett SMS.
-          </p>
-          <div class="tip-footer-row">
-            <button id="openMarketplaceQuickBtn" class="marketplace-banner-btn" type="button">
-              <span>🛒 Köpa eller sälja på Marketplace? Kolla affären</span>
-              <span>→</span>
-            </button>
-          </div>
+          <button id="deepCheckBtn" class="primary-scan-btn" type="button">Analysera meddelande</button>
+          <div id="deepCheckResult" class="result-box hidden"></div>
         </div>
       </section>
 
-      <!-- TAB 2: E-POST & DATALÄCKAGE -->
-      <section id="tab-email" class="tab-panel">
-        <div class="card">
-          <h2 class="card-title">📧 Dataläckagekoll för e-post</h2>
-          <p class="muted small mt-6 mb-12">
-            Kontrollera om din e-postadress har läckt ut i kända dataintrång på nätet.
+      <!-- FLIK 4: VARNINGAR (Aktuella bluffar & dela varning) -->
+      <section id="tab-alerts" class="tab-view" aria-label="Varningar">
+        <div class="card section-card">
+          <div class="row-between">
+            <h2 class="section-heading">Aktuella bluffvarningar</h2>
+            <span class="count-tag" id="alertsCounterText">2 aktiva</span>
+          </div>
+          <p class="section-sub">Dela varningar direkt till familj och vänner så färre hinner klicka.</p>
+
+          <div id="alertsFeed" class="alerts-stack"></div>
+        </div>
+      </section>
+
+      <!-- FLIK 5: INSTÄLLNINGAR (Freemium, 7-dagars trial & appinfo) -->
+      <section id="tab-settings" class="tab-view" aria-label="Inställningar">
+        <div class="card section-card">
+          <div class="row-between">
+            <h2 class="section-heading">Kollad Pro</h2>
+            <span class="pro-status-tag" id="trialStatusTag">7 dagars gratis provperiod</span>
+          </div>
+          <p class="section-sub">
+            Gratisversionen ger grundkoll och varningslistan. Med Kollad Pro får du automatiskt SMS-filter, Safari-skydd och obegränsade analyser.
           </p>
 
-          <div class="form-group">
-            <label for="emailCheckInput">Din e-postadress</label>
-            <input id="emailCheckInput" type="email" placeholder="namn@exempel.se" />
+          <div class="plan-box">
+            <div class="plan-price">39 kr / mån <span class="plan-alt">eller 299 kr / år</span></div>
+            <div class="plan-timeline">Dag 1: Fullt skydd • Dag 5: Påminnelse • Dag 7: Löpande Pro (kan avslutas när som helst)</div>
           </div>
 
-          <button id="emailCheckBtn" class="btn btn-primary btn-full mt-8" type="button">
-            🔍 Kontrollera e-postadress
-          </button>
-
-          <div id="emailCheckResult" class="mini-result hidden"></div>
+          <button id="toggleTrialBtn" class="primary-scan-btn" type="button">Hantera 7-dagars provperiod</button>
+          <div id="trialFeedback" class="helper-note"></div>
         </div>
 
-        <div class="card">
-          <h3 class="sub-title">💡 Tips om din e-post har läckt</h3>
-          <ul class="pro-list mt-8">
-            <li>🔑 Byt lösenord direkt om du använder samma lösenord på flera tjänster.</li>
-            <li>🛡️ Slå på tvåstegsverifiering (2FA) på din mejl och dina viktigaste konton.</li>
-            <li>🎣 Var extra vaksam på mejl som utger sig för att komma från bank eller paketföretag.</li>
-          </ul>
-        </div>
-      </section>
-
-      <!-- TAB 3: BLUFF-RADAR, MARKETPLACE & TRÄNING -->
-      <section id="tab-radar" class="tab-panel">
-        <!-- MARKETPLACE-KOLLEN -->
-        <div id="marketplaceCard" class="card marketplace-card">
-          <div class="card-header-row">
-            <h2 class="card-title">🛒 Marketplace- & Köp/Sälj-koll</h2>
-            <span class="status-pill status-on">Snabbskydd</span>
+        <div class="card section-card">
+          <h3 class="section-heading">App &amp; integritet</h3>
+          <div class="info-row">
+            <span>Lokal databehandling</span>
+            <strong>Påslagen</strong>
           </div>
-          <p class="muted small mt-6 mb-12">
-            Bocka i om något stämmer in på affären – Kollad bedömer risken direkt.
-          </p>
-
-          <div class="segmented-control" role="tablist" aria-label="Välj roll i affären">
-            <button id="mpRoleSellBtn" class="seg-btn active" type="button">Jag ska sälja</button>
-            <button id="mpRoleBuyBtn" class="seg-btn" type="button">Jag ska köpa</button>
+          <div class="info-row">
+            <span>Språk &amp; region</span>
+            <strong>Svenska (SE)</strong>
           </div>
-
-          <div id="mpChecklistContainer" class="checklist-stack mt-12"></div>
-
-          <div id="mpVerdictBox" class="mini-result hidden"></div>
-
-          <!-- Swish-bromsen: snabbkoll av nummer/namn + fråga anhörig innan swish -->
-          <div class="swish-brake-box">
-            <div class="card-header-row">
-              <strong class="small">🛑 Swish-bromsen innan du betalar</strong>
-              <span class="muted tiny">10 sek</span>
-            </div>
-            <p class="muted tiny mt-6">
-              Klistra in mottagarens nummer, Swish-namn eller meddelande för att granska innan du öppnar Swish.
-            </p>
-            <div class="inline-form mt-8">
-              <input id="mpSwishCheckInput" type="text" placeholder="Nummer, Swish-namn eller text..." />
-              <button id="mpCheckSwishBtn" class="btn btn-secondary btn-sm" type="button">Kolla</button>
-            </div>
-            <button id="mpAskBeforeSwishBtn" class="btn btn-warning btn-full btn-sm mt-8" type="button">
-              👨‍👩‍👧 Osäker? Fråga familjegruppen innan du swishar
-            </button>
+          <div class="info-row">
+            <span>Version</span>
+            <strong>1.0.0 (Capacitor)</strong>
           </div>
-
-          <div class="two-col-actions mt-12">
-            <button id="mpScanChatBtn" class="btn btn-secondary btn-sm" type="button">
-              📸 Granska chatt / Swish
-            </button>
-            <button id="mpToggleMeetBtn" class="btn btn-secondary btn-sm" type="button">
-              📍 Dela träff med anhörig
-            </button>
-          </div>
-
-          <!-- Dela träff / affär med anhörig -->
-          <div id="mpMeetForm" class="meet-box hidden">
-            <p class="small"><strong>Skicka trygghetsinfo före överlämning</strong></p>
-            <p class="muted tiny mb-8">Delas i din familjegrupp (eller som SMS till din trygghetskontakt).</p>
-            <input id="mpCounterpartyInput" type="text" placeholder="Motpartens namn (t.ex. Alex på FB)" />
-            <input id="mpItemPriceInput" type="text" placeholder="Vara & belopp (t.ex. iPhone 14, 4 500 kr)" />
-            <input id="mpLocationInput" type="text" placeholder="Plats & tid (t.ex. Coop parkering kl 17:30)" />
-            <button id="mpSendMeetBtn" class="btn btn-primary btn-full btn-sm mt-8" type="button">
-              📤 Skicka affärsinfo till anhörig
-            </button>
-          </div>
-
-          <!-- Redan swishat & blockad? -->
-          <details class="evidence-details mt-12">
-            <summary class="accordion-summary small">
-              <span>🧾 Redan swishat & blivit blockad? Spara bevis nu</span>
-              <span class="muted tiny">Visa ▾</span>
-            </summary>
-            <div class="accordion-body">
-              <ol class="emergency-steps small">
-                <li><strong>1. Fota & spara Swish-kvittot</strong> – datum, tid, belopp och mottagarens nummer/namn.</li>
-                <li><strong>2. Skärmdumpa annons, profil & chatt</strong> – innan kontot eller meddelandena tas bort.</li>
-                <li><strong>3. Kontakta din bank direkt</strong> – meddela att du utsatts för bedrägeri.</li>
-                <li><strong>4. Polisanmäl (114 14 / polisen.se)</strong> – bifoga skärmdumpar och nummer.</li>
-              </ol>
-              <button id="mpGoEmergencyBtn" class="btn btn-danger btn-full btn-sm mt-12" type="button">
-                🆘 Öppna Akut-hjälpen
-              </button>
-            </div>
-          </details>
-        </div>
-
-        <!-- BLUFF-RADARN -->
-        <div class="card">
-          <div class="card-header-row">
-            <h2 class="card-title">📡 Bluff-radarn i Sverige</h2>
-            <button id="refreshRadarBtn" class="text-btn" type="button">↻ Uppdatera</button>
-          </div>
-          <p class="muted small mb-12">Aktuella bedrägerivågor just nu. Tryck på ett exempel för att testa det i snabbkollen.</p>
-          <div id="radarList" class="stack-list"></div>
-        </div>
-
-        <!-- BLUFF-TRÄNING (3 FRÅGOR) -->
-        <div class="card">
-          <div class="card-header-row">
-            <h2 class="card-title">🎓 Bluff-träning (Veckans test)</h2>
-            <span id="quizProgressBadge" class="status-pill status-neutral">Fråga 1 / 3</span>
-          </div>
-          <p class="muted small mb-12">Öva på att känna igen vanliga bluffknep i lugn och ro.</p>
-
-          <div id="quizContainer">
-            <div class="quiz-box">
-              <p id="quizScenario" class="quiz-scenario"></p>
-            </div>
-            <div class="quiz-buttons">
-              <button id="quizSafeBtn" class="btn btn-success" type="button">✅ Ser äkta ut</button>
-              <button id="quizScamBtn" class="btn btn-danger" type="button">🚨 Det är en bluff</button>
-            </div>
-            <div id="quizFeedback" class="mini-result hidden"></div>
-            <button id="quizNextBtn" class="btn btn-secondary btn-full mt-12 hidden" type="button">
-              Nästa fråga →
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 4: ANHÖRIG & FAMILJEGRUPP -->
-      <section id="tab-family" class="tab-panel">
-        <!-- Trygghetskontakt -->
-        <div class="card">
-          <h2 class="card-title">❤️ Min trygghetskontakt</h2>
-          <p class="muted small mb-12">Spara en anhörig du litar på för snabb kontakt om något känns osäkert.</p>
-
-          <div class="form-group">
-            <label for="trustedNameInput">Namn på anhörig</label>
-            <input id="trustedNameInput" type="text" placeholder="T.ex. Anna (Dotter)" />
-          </div>
-          <div class="form-group">
-            <label for="trustedPhoneInput">Mobilnummer</label>
-            <input id="trustedPhoneInput" type="tel" placeholder="070-123 45 67" />
-          </div>
-
-          <button id="saveTrustedBtn" class="btn btn-primary btn-full" type="button">Spara trygghetskontakt</button>
-
-          <div id="trustedActionsRow" class="two-col-actions mt-12 hidden">
-            <a id="callTrustedLink" class="btn btn-success" href="tel:">📞 Ring anhörig</a>
-            <button id="smsTrustedBtn" class="btn btn-secondary" type="button">💬 Skicka SMS-fråga</button>
-          </div>
-        </div>
-
-        <!-- Familjegrupp -->
-        <div class="card">
-          <div class="card-header-row">
-            <h2 class="card-title">👨‍👩‍👧 Familjegrupp</h2>
-            <span id="activeGroupBadge" class="status-pill status-neutral">Ej ansluten</span>
-          </div>
-          <p class="muted small mb-12">Dela varningar och fråga varandra direkt i appen.</p>
-
-          <div class="inline-form mb-8">
-            <input id="groupMemberNameInput" type="text" placeholder="Ditt namn (t.ex. Mamma)" />
-          </div>
-          <div class="inline-form">
-            <input id="groupCodeInput" type="text" placeholder="Kod: KOLLAD-XXXX" maxlength="16" />
-            <button id="joinGroupBtn" class="btn btn-primary" type="button">Gå med</button>
-          </div>
-          <button id="createGroupBtn" class="text-btn mt-8" type="button">+ Skapa ny familjegrupp</button>
-
-          <div id="groupFeedSection" class="mt-16 hidden">
-            <div class="card-header-row mb-8">
-              <h3 class="sub-title">Gruppflöde & Frågor</h3>
-              <button id="refreshGroupBtn" class="text-btn" type="button">↻ Uppdatera</button>
-            </div>
-            <div id="groupEventsList" class="stack-list"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 5: VARNINGAR -->
-      <section id="tab-alerts" class="tab-panel">
-        <div class="card">
-          <div class="card-header-row">
-            <h2 class="card-title">🔔 Varningshistorik</h2>
-            <button id="clearAlertsBtn" class="text-btn" type="button">Rensa</button>
-          </div>
-          <p class="muted small mb-12">Här sparas kontroller med medel eller hög bedrägeririsk.</p>
-          <div id="alertsList" class="stack-list"></div>
-        </div>
-      </section>
-
-      <!-- TAB 6: AKUT-HJÄLP -->
-      <section id="tab-emergency" class="tab-panel">
-        <div class="card emergency-banner">
-          <h2 class="card-title">🆘 Råkade du klicka, swisha eller signera?</h2>
-          <p class="small mt-6">Behåll lugnet och följ stegen nedan i tur och ordning.</p>
-
-          <a id="emergencyCallTrustedBtn" class="btn btn-warning btn-full mt-12 hidden" href="tel:">
-            📞 Ring min trygghetskontakt nu
-          </a>
-        </div>
-
-        <div class="card">
-          <ol class="emergency-steps">
-            <li>
-              <strong>1. Spärra kort och BankID direkt</strong>
-              <p class="muted small">Ring din banks spärrservice omedelbart om du lämnat kortuppgifter eller signerat med BankID.</p>
-            </li>
-            <li>
-              <strong>2. Avbryt all kontakt & spara bevis</strong>
-              <p class="muted small">Ta skärmdumpar på Swish-kvitto, chatt, annons och nummer innan säljaren blockar dig eller raderar kontot.</p>
-            </li>
-            <li>
-              <strong>3. Kontakta din bank vid förskottsswish</strong>
-              <p class="muted small">Meddela din bank direkt om du swishat till en bedragare så att uppgifter och konto kan dokumenteras.</p>
-            </li>
-            <li>
-              <strong>4. Polisanmäl händelsen</strong>
-              <p class="muted small">Ring Polisen på 114 14 eller anmäl via polisen.se.</p>
-              <div class="two-col-actions mt-8">
-                <a class="btn btn-danger" href="tel:11414">📞 Ring 114 14</a>
-                <a class="btn btn-secondary" href="https://polisen.se" target="_blank" rel="noopener">🌐 polisen.se</a>
-              </div>
-            </li>
-          </ol>
         </div>
       </section>
     </main>
 
-    <!-- BOTTOM NAVIGATION (6 FLIKAR) -->
+    <!-- Bottenmeny med 5 flikar -->
     <nav class="bottom-nav" aria-label="Huvudmeny">
-      <button class="nav-btn active" type="button" data-tab="home">
-        <span class="nav-icon">
-          <img src="./assets/bilder/kollad-icon.png" alt="" class="nav-logo-icon" />
-        </span>
-        <span>Hem</span>
+      <button class="nav-item active" data-target="tab-home" type="button">
+        <span class="nav-ico" aria-hidden="true">🏠</span>
+        <span class="nav-label">Hem</span>
       </button>
-      <button class="nav-btn" type="button" data-tab="email">
-        <span class="nav-icon">📧</span>
-        <span>E-post</span>
+
+      <button class="nav-item" data-target="tab-protection" type="button">
+        <span class="nav-ico" aria-hidden="true">🛡️</span>
+        <span class="nav-label">Skydd</span>
       </button>
-      <button class="nav-btn" type="button" data-tab="radar">
-        <span class="nav-icon">📡</span>
-        <span>Radar</span>
+
+      <button class="nav-item nav-center-item" data-target="tab-check" type="button">
+        <span class="center-check-circle" aria-hidden="true">✓</span>
+        <span class="nav-label">Kolla</span>
       </button>
-      <button class="nav-btn" type="button" data-tab="family">
-        <span class="nav-icon">❤️</span>
-        <span>Anhörig</span>
+
+      <button class="nav-item" data-target="tab-alerts" type="button">
+        <span class="nav-ico" aria-hidden="true">⚠️</span>
+        <span class="nav-label">Varningar</span>
       </button>
-      <button class="nav-btn" type="button" data-tab="alerts">
-        <span class="nav-icon">🔔</span>
-        <span>Varningar</span>
-      </button>
-      <button class="nav-btn" type="button" data-tab="emergency">
-        <span class="nav-icon">🆘</span>
-        <span>Akut</span>
+
+      <button class="nav-item" data-target="tab-settings" type="button">
+        <span class="nav-ico" aria-hidden="true">⚙️</span>
+        <span class="nav-label">Inställningar</span>
       </button>
     </nav>
   </div>
 
-  <!-- SETTINGS MODAL -->
-  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
-    <div class="modal-card">
-      <div class="card-header-row">
-        <h2 id="settingsModalTitle" class="card-title">Inställningar</h2>
-        <button id="closeSettingsBtn" class="icon-btn" type="button" aria-label="Stäng">✕</button>
-      </div>
-
-      <div class="setting-row">
-        <div>
-          <strong>Större och tydligare text</strong>
-          <p class="muted tiny">Ökar textstorlek och knappytor i hela appen</p>
-        </div>
-        <label class="switch">
-          <input id="largeTextToggle" type="checkbox" />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="setting-row">
-        <div>
-          <strong>Ljud & vibration vid varning</strong>
-          <p class="muted tiny">Ger tydlig signal när hög risk upptäcks</p>
-        </div>
-        <label class="switch">
-          <input id="soundVibrateToggle" type="checkbox" checked />
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <button id="clearAllDataBtn" class="btn btn-danger btn-full mt-16" type="button">
-        Rensa all lokal historik
-      </button>
-    </div>
-  </div>
-
-  <!-- PRO MODAL -->
-  <div id="proModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="proModalTitle">
-    <div class="modal-card">
-      <div class="card-header-row">
-        <h2 id="proModalTitle" class="card-title">⭐ Kollad PRO</h2>
-        <button id="closeProBtn" class="icon-btn" type="button" aria-label="Stäng">✕</button>
-      </div>
-      <p class="small mb-12">Fullt familjeskydd för hela hushållet:</p>
-      <ul class="pro-list">
-        <li>✅ Obegränsade skärmdumps- och SMS-kontroller</li>
-        <li>✅ Realtidsfrågor och svar i familjegruppen</li>
-        <li>✅ Automatisk dataläckagebevakning</li>
-        <li>✅ Prioriterade bluffvarningar i Sverige</li>
-      </ul>
-      <button id="activateProDemoBtn" class="btn btn-primary btn-full mt-16" type="button">
-        Starta 7 dagars gratis test
-      </button>
-    </div>
-  </div>
-
-  <script src="app.js?v=8"></script>
+  <script src="app.js"></script>
 </body>
 </html>
