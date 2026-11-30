@@ -42,51 +42,113 @@
     <main class="main-content">
       <!-- FLIK 1: HEM -->
       <section id="tab-home" class="tab-view active" aria-label="Hem">
-        <div class="card status-card">
-          <div class="status-left">
-            <div class="green-shield" aria-hidden="true">
-              <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
-                <path d="M14 2.5L5.5 6v6.8c0 5.6 3.6 10.4 8.5 12 4.9-1.6 8.5-6.4 8.5-12V6L14 2.5z" fill="#25b865"/>
-                <path d="M10.2 14.1l2.6 2.7 5.2-5.4" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
+        <!-- Sida 1 av statuskort: SMS-filter + Safari-skydd -->
+        <div id="statusPage1" class="status-page active">
+          <div class="card status-card">
+            <div class="status-left">
+              <div class="green-shield" aria-hidden="true">
+                <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
+                  <path d="M14 2.5L5.5 6v6.8c0 5.6 3.6 10.4 8.5 12 4.9-1.6 8.5-6.4 8.5-12V6L14 2.5z" fill="#25b865"/>
+                  <path d="M10.2 14.1l2.6 2.7 5.2-5.4" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div>
+                <div class="card-title">SMS-filter</div>
+                <span id="homeSmsPill" class="badge-active">Aktivt</span>
+              </div>
             </div>
-            <div>
-              <div class="card-title">SMS-filter</div>
-              <span id="homeSmsPill" class="badge-active">Aktivt</span>
-            </div>
+            <label class="switch" aria-label="Växla SMS-filter">
+              <input id="homeSmsToggle" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
           </div>
-          <label class="switch" aria-label="Växla SMS-filter">
-            <input id="homeSmsToggle" type="checkbox" checked />
-            <span class="slider"></span>
-          </label>
-        </div>
 
-        <div class="card status-card">
-          <div class="status-left">
-            <div class="safari-disc" aria-hidden="true">
-              <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
-                <circle cx="14" cy="14" r="11" fill="#2568c7"/>
-                <circle cx="14" cy="14" r="9.2" stroke="#ffffff" stroke-width="1.2" opacity="0.45"/>
-                <polygon points="17.8,10.2 15.4,15.4 10.2,17.8 12.6,12.6" fill="#ffffff"/>
-                <polygon points="17.8,10.2 15.4,15.4 12.6,12.6" fill="#ff5a5f"/>
-              </svg>
+          <div class="card status-card">
+            <div class="status-left">
+              <div class="safari-disc" aria-hidden="true">
+                <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
+                  <circle cx="14" cy="14" r="11" fill="#2568c7"/>
+                  <circle cx="14" cy="14" r="9.2" stroke="#ffffff" stroke-width="1.2" opacity="0.45"/>
+                  <polygon points="17.8,10.2 15.4,15.4 10.2,17.8 12.6,12.6" fill="#ffffff"/>
+                  <polygon points="17.8,10.2 15.4,15.4 12.6,12.6" fill="#ff5a5f"/>
+                </svg>
+              </div>
+              <div>
+                <div class="card-title">Safari-skydd</div>
+                <span id="homeSafariPill" class="badge-active">Aktivt</span>
+              </div>
             </div>
-            <div>
-              <div class="card-title">Safari-skydd</div>
-              <span id="homeSafariPill" class="badge-active">Aktivt</span>
-            </div>
+            <button id="goToProtectionBtn" class="chevron-btn" type="button" aria-label="Öppna skyddsinställningar">›</button>
           </div>
-          <button id="goToProtectionBtn" class="chevron-btn" type="button" aria-label="Öppna skyddsinställningar">›</button>
         </div>
 
-        <div class="page-dots" aria-hidden="true">
-          <span class="dot active"></span>
-          <span class="dot"></span>
-          <span class="dot"></span>
+        <!-- Sida 2 av statuskort: Realtime Guard -->
+        <div id="statusPage2" class="status-page">
+          <div class="card status-card">
+            <div class="status-left">
+              <div class="realtime-disc" aria-hidden="true">
+                <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
+                  <circle cx="14" cy="14" r="10.5" stroke="#2568c7" stroke-width="2.2"/>
+                  <circle cx="14" cy="14" r="5" fill="#25b865"/>
+                  <path d="M14 3.5V7M14 21v3.5M3.5 14H7M21 14h3.5" stroke="#2568c7" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div>
+                <div class="card-title">Realtime Guard</div>
+                <span id="homeRealtimePill" class="badge-active">Aktivt</span>
+              </div>
+            </div>
+            <label class="switch" aria-label="Växla Realtime Guard">
+              <input id="homeRealtimeToggle" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="card status-card realtime-info-card">
+            <div class="status-left">
+              <div class="rt-dot-badge" id="rtStatusDot" aria-hidden="true"></div>
+              <div>
+                <div class="rt-mini-title">Realtidsvarning vid klistrad länk &amp; SMS</div>
+                <div class="rt-mini-sub" id="rtLiveSummary">Bevakar inmatning och länkar direkt</div>
+              </div>
+            </div>
+            <button id="goToRealtimeDetailsBtn" class="chevron-btn" type="button" aria-label="Visa Realtime Guard-inställningar">›</button>
+          </div>
         </div>
 
-        <!-- Snabbskanning -->
+        <!-- Sida 3 av statuskort: Snabb sammanfattning -->
+        <div id="statusPage3" class="status-page">
+          <div class="card status-card">
+            <div class="status-left">
+              <div class="green-shield" aria-hidden="true">
+                <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
+                  <path d="M14 2.5L5.5 6v6.8c0 5.6 3.6 10.4 8.5 12 4.9-1.6 8.5-6.4 8.5-12V6L14 2.5z" fill="#25b865"/>
+                  <path d="M10.2 14.1l2.6 2.7 5.2-5.4" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div>
+                <div class="card-title">Lokal säkerhetsmotor</div>
+                <span class="badge-active">100% På enheten</span>
+              </div>
+            </div>
+            <span class="rt-score-pill">SE</span>
+          </div>
+        </div>
+
+        <!-- Klickbara prickar för att bläddra mellan statuskort -->
+        <div class="page-dots" role="tablist" aria-label="Statussidor">
+          <button type="button" class="dot active" data-page="1" aria-label="Sida 1: SMS-filter och Safari-skydd"></button>
+          <button type="button" class="dot" data-page="2" aria-label="Sida 2: Realtime Guard"></button>
+          <button type="button" class="dot" data-page="3" aria-label="Sida 3: Lokal säkerhetsmotor"></button>
+        </div>
+
+        <!-- Snabbskanning med Realtime Guard live-indikator -->
         <div class="card scan-card">
+          <div id="realtimeLiveBanner" class="rt-live-banner">
+            <span class="rt-pulse-dot" aria-hidden="true"></span>
+            <span id="rtLiveBannerText">Realtime Guard bevakar text &amp; länkar i realtid</span>
+          </div>
+
           <div class="input-box">
             <svg class="search-svg" viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
               <circle cx="8.8" cy="8.8" r="5.8" stroke="#6f7f92" stroke-width="1.8"/>
@@ -124,8 +186,8 @@
       <!-- FLIK 2: SKYDD -->
       <section id="tab-protection" class="tab-view" aria-label="Skydd">
         <div class="card section-card">
-          <h2 class="section-heading">Bakgrundsskydd</h2>
-          <p class="section-sub">Hantera SMS-filtrering och realtidsskydd i Safari. All analys sker lokalt på enheten utan att meddelanden skickas iväg.</p>
+          <h2 class="section-heading">Bakgrundsskydd &amp; Realtime Guard</h2>
+          <p class="section-sub">Hantera SMS-filtrering, Safari-skydd och Realtime Guard. All analys sker lokalt på enheten utan att meddelanden skickas iväg.</p>
 
           <div class="toggle-row">
             <div>
@@ -148,6 +210,30 @@
             <label class="switch">
               <input id="protSafariToggle" type="checkbox" checked />
               <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="toggle-row">
+            <div>
+              <div class="row-title">Realtime Guard</div>
+              <div class="row-desc">Realtidskontroll medan du skriver eller klistrar in länkar/SMS</div>
+            </div>
+            <label class="switch">
+              <input id="protRealtimeToggle" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="rt-sub-options">
+            <label class="rt-check-row">
+              <input id="rtStrictLinksToggle" type="checkbox" checked />
+              <span>Flagga förkortade länkar, IDN/punycode &amp; bluffdomäner direkt</span>
+            </label>
+            <label class="rt-check-row">
+              <input id="rtUrgencyToggle" type="checkbox" checked />
+              <span>Varna vid brådskande krav på tullavgift, Swish eller BankID</span>
             </label>
           </div>
         </div>
@@ -226,7 +312,7 @@
             <span class="pro-status-tag" id="trialStatusTag">7 dagars gratis provperiod</span>
           </div>
           <p class="section-sub">
-            Gratisversionen ger grundkoll och Bluffradarn. Med Kollad Pro får du automatiskt SMS-filter, Safari-skydd och obegränsade analyser.
+            Gratisversionen ger grundkoll och Bluffradarn. Med Kollad Pro får du automatiskt SMS-filter, Safari-skydd, Realtime Guard och obegränsade analyser.
           </p>
 
           <div class="plan-box">
