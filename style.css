@@ -142,17 +142,9 @@ body {
   border: 1px solid rgba(22, 59, 99, 0.05);
 }
 
-/* Statussidor & kort */
-.status-page {
-  display: none;
-}
-
-.status-page.active {
-  display: block;
-}
-
+/* Huvudkort: Realtime Guard */
 .status-card {
-  padding: 14px 18px;
+  padding: 15px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -166,63 +158,26 @@ body {
 }
 
 .green-shield {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
   background: var(--green-soft);
   display: grid;
   place-items: center;
-}
-
-.safari-disc,
-.realtime-disc {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: #eef5ff;
-  display: grid;
-  place-items: center;
-}
-
-.rt-dot-badge {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 0 0 4px rgba(37, 184, 101, 0.18);
   flex-shrink: 0;
 }
 
-.rt-dot-badge.off {
-  background: #9aa7b6;
-  box-shadow: none;
-}
-
-.rt-mini-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.rt-mini-sub {
-  font-size: 11px;
-  color: var(--muted);
-  margin-top: 2px;
-}
-
-.rt-score-pill {
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--navy);
-  background: #eaf1fa;
-  padding: 5px 10px;
-  border-radius: 999px;
-}
-
 .card-title {
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
-  margin-bottom: 4px;
+  margin-bottom: 5px;
+}
+
+.guard-pill-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .badge-active {
@@ -245,13 +200,71 @@ body {
   border-radius: 999px;
 }
 
-.chevron-btn {
-  border: none;
-  background: transparent;
-  font-size: 26px;
-  color: #8b99ab;
+.included-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  background: #f1f5f9;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+/* Swajpbara underkort */
+.status-carousel {
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.status-page {
+  display: none;
+}
+
+.status-page.active {
+  display: block;
+}
+
+.sub-guard-card {
+  padding: 13px 16px;
   cursor: pointer;
-  padding: 4px 8px;
+}
+
+.sub-icon-disc {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.sub-icon-disc.green-tint {
+  background: var(--green-soft);
+}
+
+.sub-icon-disc.blue-tint {
+  background: #eaf2ff;
+}
+
+.sub-icon-disc.navy-tint {
+  background: #e8eef6;
+}
+
+.sub-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.sub-card-meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.chevron-static {
+  font-size: 24px;
+  color: #8b99ab;
+  line-height: 1;
 }
 
 /* Växelknapp */
@@ -260,6 +273,7 @@ body {
   display: inline-block;
   width: 52px;
   height: 30px;
+  flex-shrink: 0;
 }
 
 .switch input {
@@ -304,7 +318,7 @@ input:checked + .slider::before {
   justify-content: center;
   align-items: center;
   gap: 8px;
-  margin: 6px 0 12px;
+  margin: 4px 0 12px;
 }
 
 .dot {
@@ -422,7 +436,38 @@ input:checked + .slider::before {
   background: var(--blue-btn-hover);
 }
 
-/* Realtime underalternativ på Skydd-fliken */
+/* Skydd-fliken: vad som ingår i Realtime Guard */
+.included-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.included-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.included-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.included-check.off {
+  background: #e9eef4;
+  color: #8a99ad;
+}
+
 .rt-sub-options {
   margin-top: 14px;
   padding-top: 12px;
