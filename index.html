@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Kollad – Skydd mot bluff-SMS och falska länkar</title>
+  <title>Kollad – Realtime Guard mot bluff-SMS och falska länkar</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -22,7 +22,7 @@
       </div>
 
       <div class="header-actions">
-        <button id="headerShieldBtn" class="icon-btn" type="button" title="Skyddsstatus" aria-label="Skyddsstatus">
+        <button id="headerShieldBtn" class="icon-btn" type="button" title="Realtime Guard" aria-label="Realtime Guard">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
             <path d="M12 2.5L5 5.4v5.8c0 4.7 2.9 8.7 7 10 4.1-1.3 7-5.3 7-10V5.4L12 2.5z" stroke="#ffffff" stroke-width="1.9"/>
             <path d="M9 12l2 2 4-4" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
@@ -42,111 +42,102 @@
     <main class="main-content">
       <!-- FLIK 1: HEM -->
       <section id="tab-home" class="tab-view active" aria-label="Hem">
-        <!-- Sida 1 av statuskort: SMS-filter + Safari-skydd -->
-        <div id="statusPage1" class="status-page active">
-          <div class="card status-card">
-            <div class="status-left">
-              <div class="green-shield" aria-hidden="true">
-                <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
-                  <path d="M14 2.5L5.5 6v6.8c0 5.6 3.6 10.4 8.5 12 4.9-1.6 8.5-6.4 8.5-12V6L14 2.5z" fill="#25b865"/>
-                  <path d="M10.2 14.1l2.6 2.7 5.2-5.4" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </div>
-              <div>
-                <div class="card-title">SMS-filter</div>
-                <span id="homeSmsPill" class="badge-active">Aktivt</span>
-              </div>
+        <!-- Huvudreglage: Realtime Guard (samlar SMS, Safari & länkbevakning) -->
+        <div class="card status-card master-guard-card">
+          <div class="status-left">
+            <div class="green-shield" aria-hidden="true">
+              <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
+                <path d="M14 2.5L5.5 6v6.8c0 5.6 3.6 10.4 8.5 12 4.9-1.6 8.5-6.4 8.5-12V6L14 2.5z" fill="#25b865"/>
+                <path d="M10.2 14.1l2.6 2.7 5.2-5.4" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
             </div>
-            <label class="switch" aria-label="Växla SMS-filter">
-              <input id="homeSmsToggle" type="checkbox" checked />
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="card status-card">
-            <div class="status-left">
-              <div class="safari-disc" aria-hidden="true">
-                <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
-                  <circle cx="14" cy="14" r="11" fill="#2568c7"/>
-                  <circle cx="14" cy="14" r="9.2" stroke="#ffffff" stroke-width="1.2" opacity="0.45"/>
-                  <polygon points="17.8,10.2 15.4,15.4 10.2,17.8 12.6,12.6" fill="#ffffff"/>
-                  <polygon points="17.8,10.2 15.4,15.4 12.6,12.6" fill="#ff5a5f"/>
-                </svg>
-              </div>
-              <div>
-                <div class="card-title">Safari-skydd</div>
-                <span id="homeSafariPill" class="badge-active">Aktivt</span>
-              </div>
-            </div>
-            <button id="goToProtectionBtn" class="chevron-btn" type="button" aria-label="Öppna skyddsinställningar">›</button>
-          </div>
-        </div>
-
-        <!-- Sida 2 av statuskort: Realtime Guard -->
-        <div id="statusPage2" class="status-page">
-          <div class="card status-card">
-            <div class="status-left">
-              <div class="realtime-disc" aria-hidden="true">
-                <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
-                  <circle cx="14" cy="14" r="10.5" stroke="#2568c7" stroke-width="2.2"/>
-                  <circle cx="14" cy="14" r="5" fill="#25b865"/>
-                  <path d="M14 3.5V7M14 21v3.5M3.5 14H7M21 14h3.5" stroke="#2568c7" stroke-width="2" stroke-linecap="round"/>
-                </svg>
-              </div>
-              <div>
-                <div class="card-title">Realtime Guard</div>
+            <div>
+              <div class="card-title">Realtime Guard</div>
+              <div class="guard-pill-row">
                 <span id="homeRealtimePill" class="badge-active">Aktivt</span>
+                <span class="included-tag">SMS • Safari • Länkar</span>
               </div>
             </div>
-            <label class="switch" aria-label="Växla Realtime Guard">
-              <input id="homeRealtimeToggle" type="checkbox" checked />
-              <span class="slider"></span>
-            </label>
+          </div>
+          <label class="switch" aria-label="Växla Realtime Guard">
+            <input id="homeRealtimeToggle" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <!-- Swajpbar karusell som visar vad som ingår i Realtime Guard -->
+        <div id="statusCarousel" class="status-carousel">
+          <!-- Sida 1: SMS-skydd (ingår i Realtime Guard) -->
+          <div id="statusPage1" class="status-page active">
+            <div class="card status-card sub-guard-card" id="openGuardDetails1">
+              <div class="status-left">
+                <div class="sub-icon-disc green-tint" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+                    <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H9l-4.2 3.5V16H6.5A2.5 2.5 0 0 1 4 13.5v-7z" stroke="#25b865" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M8.8 10l2.1 2.1 4.3-4.3" stroke="#25b865" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="sub-card-title">SMS- &amp; meddelandeskydd</div>
+                  <div class="sub-card-meta" id="subSmsStatus">Ingår i Realtime Guard • Aktivt</div>
+                </div>
+              </div>
+              <span class="chevron-static">›</span>
+            </div>
           </div>
 
-          <div class="card status-card realtime-info-card">
-            <div class="status-left">
-              <div class="rt-dot-badge" id="rtStatusDot" aria-hidden="true"></div>
-              <div>
-                <div class="rt-mini-title">Realtidsvarning vid klistrad länk &amp; SMS</div>
-                <div class="rt-mini-sub" id="rtLiveSummary">Bevakar inmatning och länkar direkt</div>
+          <!-- Sida 2: Safari & webblänksskydd (ingår i Realtime Guard) -->
+          <div id="statusPage2" class="status-page">
+            <div class="card status-card sub-guard-card" id="openGuardDetails2">
+              <div class="status-left">
+                <div class="sub-icon-disc blue-tint" aria-hidden="true">
+                  <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
+                    <circle cx="14" cy="14" r="10.5" fill="#2568c7"/>
+                    <polygon points="17.8,10.2 15.4,15.4 10.2,17.8 12.6,12.6" fill="#ffffff"/>
+                    <polygon points="17.8,10.2 15.4,15.4 12.6,12.6" fill="#ff5a5f"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="sub-card-title">Safari- &amp; länkskydd</div>
+                  <div class="sub-card-meta" id="subSafariStatus">Ingår i Realtime Guard • Aktivt</div>
+                </div>
               </div>
+              <span class="chevron-static">›</span>
             </div>
-            <button id="goToRealtimeDetailsBtn" class="chevron-btn" type="button" aria-label="Visa Realtime Guard-inställningar">›</button>
+          </div>
+
+          <!-- Sida 3: Direktvarning vid klistrad text & Swish-bluff -->
+          <div id="statusPage3" class="status-page">
+            <div class="card status-card sub-guard-card" id="openGuardDetails3">
+              <div class="status-left">
+                <div class="sub-icon-disc navy-tint" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+                    <circle cx="12" cy="12" r="8.5" stroke="#163b63" stroke-width="2"/>
+                    <circle cx="12" cy="12" r="3.5" fill="#25b865"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="sub-card-title">Realtidsanalys på enheten</div>
+                  <div class="sub-card-meta" id="subEngineStatus">100% lokalt • Ingen data skickas</div>
+                </div>
+              </div>
+              <span class="chevron-static">›</span>
+            </div>
           </div>
         </div>
 
-        <!-- Sida 3 av statuskort: Snabb sammanfattning -->
-        <div id="statusPage3" class="status-page">
-          <div class="card status-card">
-            <div class="status-left">
-              <div class="green-shield" aria-hidden="true">
-                <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
-                  <path d="M14 2.5L5.5 6v6.8c0 5.6 3.6 10.4 8.5 12 4.9-1.6 8.5-6.4 8.5-12V6L14 2.5z" fill="#25b865"/>
-                  <path d="M10.2 14.1l2.6 2.7 5.2-5.4" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </div>
-              <div>
-                <div class="card-title">Lokal säkerhetsmotor</div>
-                <span class="badge-active">100% På enheten</span>
-              </div>
-            </div>
-            <span class="rt-score-pill">SE</span>
-          </div>
-        </div>
-
-        <!-- Klickbara prickar för att bläddra mellan statuskort -->
-        <div class="page-dots" role="tablist" aria-label="Statussidor">
-          <button type="button" class="dot active" data-page="1" aria-label="Sida 1: SMS-filter och Safari-skydd"></button>
-          <button type="button" class="dot" data-page="2" aria-label="Sida 2: Realtime Guard"></button>
-          <button type="button" class="dot" data-page="3" aria-label="Sida 3: Lokal säkerhetsmotor"></button>
+        <!-- Klickbara prickar (synkade med swajp) -->
+        <div class="page-dots" role="tablist" aria-label="Delar i Realtime Guard">
+          <button type="button" class="dot active" data-page="1" aria-label="SMS-skydd"></button>
+          <button type="button" class="dot" data-page="2" aria-label="Safari-skydd"></button>
+          <button type="button" class="dot" data-page="3" aria-label="Realtidsanalys"></button>
         </div>
 
         <!-- Snabbskanning med Realtime Guard live-indikator -->
         <div class="card scan-card">
           <div id="realtimeLiveBanner" class="rt-live-banner">
             <span class="rt-pulse-dot" aria-hidden="true"></span>
-            <span id="rtLiveBannerText">Realtime Guard bevakar text &amp; länkar i realtid</span>
+            <span id="rtLiveBannerText">Realtime Guard bevakar SMS, Safari &amp; länkar</span>
           </div>
 
           <div class="input-box">
@@ -183,47 +174,46 @@
         </div>
       </section>
 
-      <!-- FLIK 2: SKYDD -->
+      <!-- FLIK 2: SKYDD (Allt samlat under Realtime Guard) -->
       <section id="tab-protection" class="tab-view" aria-label="Skydd">
         <div class="card section-card">
-          <h2 class="section-heading">Bakgrundsskydd &amp; Realtime Guard</h2>
-          <p class="section-sub">Hantera SMS-filtrering, Safari-skydd och Realtime Guard. All analys sker lokalt på enheten utan att meddelanden skickas iväg.</p>
-
           <div class="toggle-row">
             <div>
-              <div class="row-title">KolladSMSFilter</div>
-              <div class="row-desc">Filtrerar bluff-SMS från okända avsändare</div>
+              <h2 class="section-heading" style="margin: 0;">Realtime Guard</h2>
+              <div class="row-desc">Helhetsskydd som automatiskt sköter SMS, Safari och länkgranskning</div>
             </div>
-            <label class="switch">
-              <input id="protSmsToggle" type="checkbox" checked />
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="divider"></div>
-
-          <div class="toggle-row">
-            <div>
-              <div class="row-title">KolladSafariGuard</div>
-              <div class="row-desc">Varnar för falska inloggnings- och betalningslänkar</div>
-            </div>
-            <label class="switch">
-              <input id="protSafariToggle" type="checkbox" checked />
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="divider"></div>
-
-          <div class="toggle-row">
-            <div>
-              <div class="row-title">Realtime Guard</div>
-              <div class="row-desc">Realtidskontroll medan du skriver eller klistrar in länkar/SMS</div>
-            </div>
-            <label class="switch">
+            <label class="switch" aria-label="Växla Realtime Guard">
               <input id="protRealtimeToggle" type="checkbox" checked />
               <span class="slider"></span>
             </label>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="included-list">
+            <div class="included-item">
+              <span class="included-check" id="incSmsDot">✓</span>
+              <div>
+                <div class="row-title">SMS-filtrering (KolladSMSFilter)</div>
+                <div class="row-desc">Stoppar och märker bluff-SMS från okända avsändare i bakgrunden</div>
+              </div>
+            </div>
+
+            <div class="included-item">
+              <span class="included-check" id="incSafariDot">✓</span>
+              <div>
+                <div class="row-title">Safari-skydd (KolladSafariGuard)</div>
+                <div class="row-desc">Blockerar falska inloggnings-, paket- och betalningssidor i webbläsaren</div>
+              </div>
+            </div>
+
+            <div class="included-item">
+              <span class="included-check" id="incLiveDot">✓</span>
+              <div>
+                <div class="row-title">Direktvarning vid klistrad text</div>
+                <div class="row-desc">Analyserar länkar och meddelanden i samma sekund du klistrar in dem</div>
+              </div>
+            </div>
           </div>
 
           <div class="rt-sub-options">
@@ -239,13 +229,13 @@
         </div>
 
         <div class="card section-card">
-          <h3 class="section-heading">Aktivera i iOS Inställningar</h3>
+          <h3 class="section-heading">Aktivera systemtillägg i iOS</h3>
           <ol class="guide-list">
             <li>Öppna <strong>Inställningar → Appar → Meddelanden → Okända och skräp</strong> och slå på <strong>KolladSMSFilter</strong>.</li>
             <li>Öppna <strong>Inställningar → Appar → Safari → Tillägg</strong> och aktivera <strong>KolladSafariGuard</strong>.</li>
-            <li>Ge behörighet för <em>Alla webbplatser</em> om du vill ha fullt länkskydd i Safari.</li>
+            <li>Ge behörighet för <em>Alla webbplatser</em> så att Realtime Guard täcker alla länkar i Safari.</li>
           </ol>
-          <button id="verifySetupBtn" class="secondary-btn" type="button">Kontrollera status nu</button>
+          <button id="verifySetupBtn" class="secondary-btn" type="button">Kontrollera Realtime Guard</button>
           <div id="setupFeedback" class="helper-note"></div>
         </div>
       </section>
@@ -274,7 +264,7 @@
         </div>
       </section>
 
-      <!-- FLIK 4: BLUFFRADAR (VARNINGAR) -->
+      <!-- FLIK 4: BLUFFRADAR -->
       <section id="tab-alerts" class="tab-view" aria-label="Bluffradar">
         <div class="card section-card">
           <div class="row-between">
@@ -312,7 +302,7 @@
             <span class="pro-status-tag" id="trialStatusTag">7 dagars gratis provperiod</span>
           </div>
           <p class="section-sub">
-            Gratisversionen ger grundkoll och Bluffradarn. Med Kollad Pro får du automatiskt SMS-filter, Safari-skydd, Realtime Guard och obegränsade analyser.
+            Gratisversionen ger grundkoll och Bluffradarn. Med Kollad Pro får du fullt Realtime Guard-skydd (SMS, Safari &amp; länkar) samt obegränsade analyser.
           </p>
 
           <div class="plan-box">
