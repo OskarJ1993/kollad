@@ -1,6 +1,10 @@
 const state = {
   smsActive: true,
   safariActive: true,
+  realtimeActive: true,
+  strictLinks: true,
+  urgencyDetection: true,
+  statusPage: 1,
   trialActive: true,
   radarFilter: "all",
   alerts: [
@@ -40,8 +44,18 @@ const tabViews = document.querySelectorAll(".tab-view");
 const homeSmsToggle = document.getElementById("homeSmsToggle");
 const protSmsToggle = document.getElementById("protSmsToggle");
 const protSafariToggle = document.getElementById("protSafariToggle");
+const homeRealtimeToggle = document.getElementById("homeRealtimeToggle");
+const protRealtimeToggle = document.getElementById("protRealtimeToggle");
+const rtStrictLinksToggle = document.getElementById("rtStrictLinksToggle");
+const rtUrgencyToggle = document.getElementById("rtUrgencyToggle");
+
 const homeSmsPill = document.getElementById("homeSmsPill");
 const homeSafariPill = document.getElementById("homeSafariPill");
+const homeRealtimePill = document.getElementById("homeRealtimePill");
+const rtStatusDot = document.getElementById("rtStatusDot");
+const rtLiveSummary = document.getElementById("rtLiveSummary");
+const rtLiveBanner = document.getElementById("rtLiveBanner");
+const rtLiveBannerText = document.getElementById("rtLiveBannerText");
 
 const quickScanInput = document.getElementById("quickScanInput");
 const clearScanBtn = document.getElementById("clearScanBtn");
@@ -72,16 +86,46 @@ function switchTab(targetId) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+function setStatusPage(pageNum) {
+  state.statusPage = pageNum;
+  [1, 2, 3].forEach((num) => {
+    const pageEl = document.getElementById(`statusPage${num}`);
+    if (pageEl) pageEl.classList.toggle("active", num === pageNum);
+  });
+  document.querySelectorAll(".page-dots .dot").forEach((dot) => {
+    dot.classList.toggle("active", Number(dot.dataset.page) === pageNum);
+  });
+}
+
 function syncProtectionUI() {
   homeSmsToggle.checked = state.smsActive;
   protSmsToggle.checked = state.smsActive;
   protSafariToggle.checked = state.safariActive;
+  homeRealtimeToggle.checked = state.realtimeActive;
+  protRealtimeToggle.checked = state.realtimeActive;
+  rtStrictLinksToggle.checked = state.strictLinks;
+  rtUrgencyToggle.checked = state.urgencyDetection;
 
   homeSmsPill.textContent = state.smsActive ? "Aktivt" : "Pausat";
   homeSmsPill.className = state.smsActive ? "badge-active" : "badge-paused";
 
   homeSafariPill.textContent = state.safariActive ? "Aktivt" : "Pausat";
   homeSafariPill.className = state.safariActive ? "badge-active" : "badge-paused";
+
+  homeRealtimePill.textContent = state.realtimeActive ? "Aktivt" : "Pausat";
+  homeRealtimePill.className = state.realtimeActive ? "badge-active" : "badge-paused";
+
+  rtStatusDot.classList.toggle("off", !state.realtimeActive);
+  rtLiveSummary.textContent = state.realtimeActive
+    ? "Bevakar inmatning, länkar & bluffsignaler direkt"
+    : "Realtidsbevakning är pausad";
+
+  if (!state.realtimeActive) {
+    rtLiveBanner.className = "rt-live-banner paused";
+    rtLiveBannerText.textContent = "Realtime Guard är pausad – tryck Skanna nu för manuell koll";
+  } else {
+    runRealtimePreview(quickScanInput.value);
+  }
 }
 
 function syncTrialUI() {
@@ -117,11 +161,20 @@ function analyzeContent(rawText) {
     "postnord-paket",
     "postnord-avgift",
     "klarna-kund",
-    "bankid-sakerhet"
+    "bankid-sakerhet",
+    "xn--"
   ];
 
-  const hasHighRisk = highRiskSignals.some((word) => lower.includes(word));
-  const hasBadDomain = suspiciousDomains.some((dom) => lower.includes(dom));
+  const shorteners = ["bit.ly/", "tinyurl.com/", "t.co/", "rb.gy/"];
+  const urgencyWords = ["brådskande", "inom 24 timmar", "senast idag", "spärras", "tullavgift", "swisha"];
+
+  const hasHighRisk =
+    highRiskSignals.some((word) => lower.includes(word)) ||
+    (state.urgencyDetection && urgencyWords.some((w) => lower.includes(w)));
+
+  const hasBadDomain =
+    suspiciousDomains.some((dom) => lower.includes(dom)) ||
+    (state.strictLinks && shorteners.some((s) => lower.includes(s)));
 
   if (hasHighRisk || hasBadDomain) {
     return {
@@ -147,6 +200,28 @@ function analyzeContent(rawText) {
   };
 }
 
+function runRealtimePreview(value) {
+  if (!state.realtimeActive) return;
+  const trimmed = (value || "").trim();
+  if (!trimmed) {
+    rtLiveBanner.className = "rt-live-banner";
+    rtLiveBannerText.textContent = "Realtime Guard bevakar text & länkar i realtid";
+    return;
+  }
+
+  const res = analyzeContent(trimmed);
+  if (res.level === "danger") {
+    rtLiveBanner.className = "rt-live-banner alert-hit";
+    rtLiveBannerText.textContent = "Realtime Guard: Bluffsignal upptäckt i texten!";
+  } else if (res.level === "warn") {
+    rtLiveBanner.className = "rt-live-banner";
+    rtLiveBannerText.textContent = "Realtime Guard: Länk/innehåll upptäckt – granska noga";
+  } else {
+    rtLiveBanner.className = "rt-live-banner";
+    rtLiveBannerText.textContent = "Realtime Guard aktiv – inga direkta varningstecken";
+  }
+}
+
 function renderResult(container, res) {
   container.className = `result-box ${res.level}`;
   container.innerHTML = `<strong>${res.headline}</strong><div>${res.detail}</div>`;
@@ -169,7 +244,6 @@ function renderRadar() {
   alertCountBadge.textContent = String(state.alerts.length);
   alertsCounterText.textContent = `${state.alerts.length} aktiva`;
 
-  // 1. Kompakt Bluffradar på startsidan (de 2 översta)
   homeRadarList.innerHTML = "";
   state.alerts.slice(0, 2).forEach((item) => {
     const row = document.createElement("div");
@@ -185,7 +259,6 @@ function renderRadar() {
     homeRadarList.appendChild(row);
   });
 
-  // 2. Fullständig Bluffradar under fliken Bluffradar
   const visibleAlerts =
     state.radarFilter === "all"
       ? state.alerts
@@ -213,7 +286,12 @@ navButtons.forEach((btn) => {
   btn.addEventListener("click", () => switchTab(btn.dataset.target));
 });
 
+document.querySelectorAll(".page-dots .dot").forEach((dot) => {
+  dot.addEventListener("click", () => setStatusPage(Number(dot.dataset.page)));
+});
+
 document.getElementById("goToProtectionBtn").addEventListener("click", () => switchTab("tab-protection"));
+document.getElementById("goToRealtimeDetailsBtn").addEventListener("click", () => switchTab("tab-protection"));
 document.getElementById("headerShieldBtn").addEventListener("click", () => switchTab("tab-protection"));
 document.getElementById("headerAlertsBtn").addEventListener("click", () => switchTab("tab-alerts"));
 document.getElementById("openFullRadarBtn").addEventListener("click", () => switchTab("tab-alerts"));
@@ -233,9 +311,34 @@ protSafariToggle.addEventListener("change", (e) => {
   syncProtectionUI();
 });
 
+homeRealtimeToggle.addEventListener("change", (e) => {
+  state.realtimeActive = e.target.checked;
+  syncProtectionUI();
+});
+
+protRealtimeToggle.addEventListener("change", (e) => {
+  state.realtimeActive = e.target.checked;
+  syncProtectionUI();
+});
+
+rtStrictLinksToggle.addEventListener("change", (e) => {
+  state.strictLinks = e.target.checked;
+  runRealtimePreview(quickScanInput.value);
+});
+
+rtUrgencyToggle.addEventListener("change", (e) => {
+  state.urgencyDetection = e.target.checked;
+  runRealtimePreview(quickScanInput.value);
+});
+
+quickScanInput.addEventListener("input", (e) => {
+  runRealtimePreview(e.target.value);
+});
+
 clearScanBtn.addEventListener("click", () => {
   quickScanInput.value = "";
   quickScanResult.className = "result-box hidden";
+  runRealtimePreview("");
   quickScanInput.focus();
 });
 
@@ -290,8 +393,9 @@ document.getElementById("addReportBtn").addEventListener("click", () => {
 document.getElementById("verifySetupBtn").addEventListener("click", () => {
   const feedback = document.getElementById("setupFeedback");
   feedback.textContent =
-    `SMS-filter: ${state.smsActive ? "Aktivt" : "Avstängt"} • Safari-skydd: ${state.safariActive ? "Aktivt" : "Avstängt"}. ` +
-    "I skarp iOS-app synkas detta mot KolladSMSFilter och KolladSafariGuard.";
+    `SMS-filter: ${state.smsActive ? "Aktivt" : "Avstängt"} • ` +
+    `Safari-skydd: ${state.safariActive ? "Aktivt" : "Avstängt"} • ` +
+    `Realtime Guard: ${state.realtimeActive ? "Aktivt" : "Avstängt"}.`;
 });
 
 toggleTrialBtn.addEventListener("click", () => {
@@ -303,6 +407,7 @@ toggleTrialBtn.addEventListener("click", () => {
 });
 
 // Initiera
+setStatusPage(1);
 syncProtectionUI();
 syncTrialUI();
 renderRadar();
