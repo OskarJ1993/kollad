@@ -506,6 +506,14 @@ app.get('/api/group/:code', (req, res) => {
   res.json({ events: familyGroups.get(code) || [] });
 });
 
+app.delete('/api/group/:code', (req, res) => {
+  const code = String(req.params.code || '').trim().toUpperCase();
+  if (!code) return res.status(400).json({ error: 'Gruppkod saknas.' });
+  familyGroups.delete(code);
+  saveGroupsToDisk();
+  res.json({ ok: true });
+});
+
 app.post('/api/group/reply', (req, res) => {
   const code = String(req.body?.code || '').trim().toUpperCase();
   const eventId = String(req.body?.eventId || '');
