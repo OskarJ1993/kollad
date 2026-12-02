@@ -3,390 +3,239 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Kollad – Realtime Guard mot bluff-SMS och falska länkar</title>
+  <meta name="theme-color" content="#0B1220" />
+  <title>Kollad – Bedrägeriskydd</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Mörkblå toppbanner -->
-    <header class="top-header">
-      <div class="brand-wrap">
-        <div class="brand-shield" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
-            <path d="M12 2.2L4.5 5.3v6.2c0 5.1 3.2 9.4 7.5 10.8 4.3-1.4 7.5-5.7 7.5-10.8V5.3L12 2.2z" fill="#ffffff"/>
-            <path d="M8.6 12.1l2.3 2.4 4.6-4.8" stroke="#163b63" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <header class="topbar">
+    <div class="brand-row">
+      <div class="brand">
+        <div class="shield-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
           </svg>
         </div>
-        <span class="brand-name">Kollad</span>
-        <span id="proBadge" class="pro-pill">7d Trial</span>
+        <h1>Kollad</h1>
       </div>
+    </div>
 
-      <div class="header-actions">
-        <button id="headerShieldBtn" class="icon-btn" type="button" title="Realtime Guard" aria-label="Realtime Guard">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
-            <path d="M12 2.5L5 5.4v5.8c0 4.7 2.9 8.7 7 10 4.1-1.3 7-5.3 7-10V5.4L12 2.5z" stroke="#ffffff" stroke-width="1.9"/>
-            <path d="M9 12l2 2 4-4" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-        <button id="headerAlertsBtn" class="icon-btn" type="button" title="Bluffradar" aria-label="Bluffradar">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
-            <path d="M12 4a6 6 0 0 0-6 6v3.8l-1.5 2.2h15L18 13.8V10a6 6 0 0 0-6-6z" stroke="#ffffff" stroke-width="1.9" stroke-linejoin="round"/>
-            <path d="M9.8 18.5a2.4 2.4 0 0 0 4.4 0" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round"/>
-          </svg>
-          <span id="alertCountBadge" class="alert-dot">3</span>
-        </button>
-      </div>
-    </header>
+    <div class="header-actions">
+      <span class="status-pill" id="overallStatus">
+        <span class="pulse-dot"></span> Aktivt skydd
+      </span>
+      <button type="button" class="panic-trigger" id="openPanicBtn">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        Akuthjälp
+      </button>
+    </div>
+  </header>
 
-    <!-- Huvudinnehåll -->
-    <main class="main-content">
-      <!-- FLIK 1: HEM -->
-      <section id="tab-home" class="tab-view active" aria-label="Hem">
-        <!-- Huvudreglage: Realtime Guard (samlar SMS, Safari & länkbevakning) -->
-        <div class="card status-card master-guard-card">
-          <div class="status-left">
-            <div class="green-shield" aria-hidden="true">
-              <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
-                <path d="M14 2.5L5.5 6v6.8c0 5.6 3.6 10.4 8.5 12 4.9-1.6 8.5-6.4 8.5-12V6L14 2.5z" fill="#25b865"/>
-                <path d="M10.2 14.1l2.6 2.7 5.2-5.4" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </div>
-            <div>
-              <div class="card-title">Realtime Guard</div>
-              <div class="guard-pill-row">
-                <span id="homeRealtimePill" class="badge-active">Aktivt</span>
-                <span class="included-tag">SMS • Safari • Länkar</span>
-              </div>
-            </div>
-          </div>
-          <label class="switch" aria-label="Växla Realtime Guard">
-            <input id="homeRealtimeToggle" type="checkbox" checked />
-            <span class="slider"></span>
-          </label>
+  <main class="container">
+    <!-- FLIK 1: KOLLA INNAN DU SWISHAR / BETALAR -->
+    <section id="tab-check" class="tab-panel active">
+      <!-- Premium Skydds-radar Hero -->
+      <div class="hero-radar-card">
+        <div class="hero-text">
+          <h2>Skydd aktivt –<br/>4 av 4 lager på</h2>
+          <p>Realtidsskydd för Swish, Safari, SMS och samtal</p>
         </div>
-
-        <!-- Swajpbar karusell som visar vad som ingår i Realtime Guard -->
-        <div id="statusCarousel" class="status-carousel">
-          <!-- Sida 1: SMS-skydd (ingår i Realtime Guard) -->
-          <div id="statusPage1" class="status-page active">
-            <div class="card status-card sub-guard-card" id="openGuardDetails1">
-              <div class="status-left">
-                <div class="sub-icon-disc green-tint" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
-                    <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H9l-4.2 3.5V16H6.5A2.5 2.5 0 0 1 4 13.5v-7z" stroke="#25b865" stroke-width="2" stroke-linejoin="round"/>
-                    <path d="M8.8 10l2.1 2.1 4.3-4.3" stroke="#25b865" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </div>
-                <div>
-                  <div class="sub-card-title">SMS- &amp; meddelandeskydd</div>
-                  <div class="sub-card-meta" id="subSmsStatus">Ingår i Realtime Guard • Aktivt</div>
-                </div>
-              </div>
-              <span class="chevron-static">›</span>
-            </div>
-          </div>
-
-          <!-- Sida 2: Safari & webblänksskydd (ingår i Realtime Guard) -->
-          <div id="statusPage2" class="status-page">
-            <div class="card status-card sub-guard-card" id="openGuardDetails2">
-              <div class="status-left">
-                <div class="sub-icon-disc blue-tint" aria-hidden="true">
-                  <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
-                    <circle cx="14" cy="14" r="10.5" fill="#2568c7"/>
-                    <polygon points="17.8,10.2 15.4,15.4 10.2,17.8 12.6,12.6" fill="#ffffff"/>
-                    <polygon points="17.8,10.2 15.4,15.4 12.6,12.6" fill="#ff5a5f"/>
-                  </svg>
-                </div>
-                <div>
-                  <div class="sub-card-title">Safari- &amp; länkskydd</div>
-                  <div class="sub-card-meta" id="subSafariStatus">Ingår i Realtime Guard • Aktivt</div>
-                </div>
-              </div>
-              <span class="chevron-static">›</span>
-            </div>
-          </div>
-
-          <!-- Sida 3: Direktvarning vid klistrad text & Swish-bluff -->
-          <div id="statusPage3" class="status-page">
-            <div class="card status-card sub-guard-card" id="openGuardDetails3">
-              <div class="status-left">
-                <div class="sub-icon-disc navy-tint" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
-                    <circle cx="12" cy="12" r="8.5" stroke="#163b63" stroke-width="2"/>
-                    <circle cx="12" cy="12" r="3.5" fill="#25b865"/>
-                  </svg>
-                </div>
-                <div>
-                  <div class="sub-card-title">Realtidsanalys på enheten</div>
-                  <div class="sub-card-meta" id="subEngineStatus">100% lokalt • Ingen data skickas</div>
-                </div>
-              </div>
-              <span class="chevron-static">›</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Klickbara prickar (synkade med swajp) -->
-        <div class="page-dots" role="tablist" aria-label="Delar i Realtime Guard">
-          <button type="button" class="dot active" data-page="1" aria-label="SMS-skydd"></button>
-          <button type="button" class="dot" data-page="2" aria-label="Safari-skydd"></button>
-          <button type="button" class="dot" data-page="3" aria-label="Realtidsanalys"></button>
-        </div>
-
-        <!-- Snabbskanning med Realtime Guard live-indikator -->
-        <div class="card scan-card">
-          <div id="realtimeLiveBanner" class="rt-live-banner">
-            <span class="rt-pulse-dot" aria-hidden="true"></span>
-            <span id="rtLiveBannerText">Realtime Guard bevakar SMS, Safari &amp; länkar</span>
-          </div>
-
-          <div class="input-box">
-            <svg class="search-svg" viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
-              <circle cx="8.8" cy="8.8" r="5.8" stroke="#6f7f92" stroke-width="1.8"/>
-              <path d="M13.2 13.2L17 17" stroke="#6f7f92" stroke-width="1.8" stroke-linecap="round"/>
+        <div class="radar-visual" aria-hidden="true">
+          <div class="radar-ring ring-1"></div>
+          <div class="radar-ring ring-2"></div>
+          <div class="radar-sweep"></div>
+          <div class="radar-core">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
             </svg>
-            <input
-              id="quickScanInput"
-              type="text"
-              placeholder="Kolla länk eller SMS"
-              autocomplete="off"
-            />
-            <button id="clearScanBtn" class="clear-btn" type="button" aria-label="Rensa text">✕</button>
+            <span>4/4</span>
           </div>
-          <button id="quickScanBtn" class="primary-scan-btn" type="button">Skanna nu</button>
-          <div id="quickScanResult" class="result-box hidden"></div>
+        </div>
+      </div>
+
+      <!-- Huvudkort: Kolla innan du Swishar -->
+      <div class="card">
+        <h2>Kolla innan du Swishar</h2>
+        <p class="card-sub">Klistra in Swish-nummer, telefonnummer, länk eller chatttext från t.ex. Facebook Marketplace.</p>
+
+        <div class="input-group">
+          <label for="swishInput">Mottagare (Swish-nummer / Länk)</label>
+          <div class="input-row">
+            <input type="text" id="swishInput" placeholder="t.ex. 070-123 45 67 eller länk..." />
+            <button type="button" class="btn-secondary" id="pasteBtn">Klistra in</button>
+          </div>
         </div>
 
-        <!-- Bluffradar direkt på startsidan -->
-        <div class="card radar-home-card">
-          <div class="radar-header">
-            <div class="radar-title-wrap">
-              <span class="radar-pulse" aria-hidden="true"></span>
-              <div>
-                <h2 class="radar-heading">Bluffradar – Sverige just nu</h2>
-                <span class="radar-sub">Förhöjd aktivitet • Uppdaterad idag</span>
+        <div class="input-group">
+          <label for="chatContextInput">Meddelande eller chatthistorik (valfritt)</label>
+          <textarea id="chatContextInput" rows="3" placeholder="t.ex. Kan inte ses idag, swisha förskott så postar jag med PostNord..."></textarea>
+        </div>
+
+        <div class="input-group">
+          <label for="priceInput">Pris på varan (kr, valfritt)</label>
+          <input type="number" id="priceInput" placeholder="t.ex. 1500" />
+        </div>
+
+        <button type="button" class="btn-primary" id="runRiskCheckBtn">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          Sök och analysera
+        </button>
+      </div>
+
+      <!-- Resultatkort med rund riskmätare -->
+      <div id="riskResultCard" class="card result-card high hidden">
+        <div class="result-grid">
+          <div class="gauge-col">
+            <div class="gauge-wrap">
+              <svg class="gauge-svg" viewBox="0 0 120 120">
+                <circle class="gauge-track" cx="60" cy="60" r="48" />
+                <circle class="gauge-fill" id="gaugeFill" cx="60" cy="60" r="48" />
+              </svg>
+              <div class="gauge-center">
+                <span class="gauge-number" id="riskScoreNumber">85</span>
+                <span class="gauge-total">/ 100</span>
               </div>
             </div>
-            <button id="openFullRadarBtn" class="text-link-btn" type="button">Visa alla ›</button>
+            <span id="riskBadge" class="risk-badge">Hög risk</span>
           </div>
 
-          <div id="homeRadarList" class="home-radar-list"></div>
-        </div>
-      </section>
-
-      <!-- FLIK 2: SKYDD (Allt samlat under Realtime Guard) -->
-      <section id="tab-protection" class="tab-view" aria-label="Skydd">
-        <div class="card section-card">
-          <div class="toggle-row">
-            <div>
-              <h2 class="section-heading" style="margin: 0;">Realtime Guard</h2>
-              <div class="row-desc">Helhetsskydd som automatiskt sköter SMS, Safari och länkgranskning</div>
-            </div>
-            <label class="switch" aria-label="Växla Realtime Guard">
-              <input id="protRealtimeToggle" type="checkbox" checked />
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="divider"></div>
-
-          <div class="included-list">
-            <div class="included-item">
-              <span class="included-check" id="incSmsDot">✓</span>
-              <div>
-                <div class="row-title">SMS-filtrering (KolladSMSFilter)</div>
-                <div class="row-desc">Stoppar och märker bluff-SMS från okända avsändare i bakgrunden</div>
-              </div>
-            </div>
-
-            <div class="included-item">
-              <span class="included-check" id="incSafariDot">✓</span>
-              <div>
-                <div class="row-title">Safari-skydd (KolladSafariGuard)</div>
-                <div class="row-desc">Blockerar falska inloggnings-, paket- och betalningssidor i webbläsaren</div>
-              </div>
-            </div>
-
-            <div class="included-item">
-              <span class="included-check" id="incLiveDot">✓</span>
-              <div>
-                <div class="row-title">Direktvarning vid klistrad text</div>
-                <div class="row-desc">Analyserar länkar och meddelanden i samma sekund du klistrar in dem</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="rt-sub-options">
-            <label class="rt-check-row">
-              <input id="rtStrictLinksToggle" type="checkbox" checked />
-              <span>Flagga förkortade länkar, IDN/punycode &amp; bluffdomäner direkt</span>
-            </label>
-            <label class="rt-check-row">
-              <input id="rtUrgencyToggle" type="checkbox" checked />
-              <span>Varna vid brådskande krav på tullavgift, Swish eller BankID</span>
-            </label>
+          <div class="result-details">
+            <h3 id="riskTitle">Varning för förskottsbedrägeri</h3>
+            <ul id="riskReasons" class="reason-list"></ul>
           </div>
         </div>
+        <div class="advice-box" id="riskAdvice"></div>
+      </div>
 
-        <div class="card section-card">
-          <h3 class="section-heading">Aktivera systemtillägg i iOS</h3>
-          <ol class="guide-list">
-            <li>Öppna <strong>Inställningar → Appar → Meddelanden → Okända och skräp</strong> och slå på <strong>KolladSMSFilter</strong>.</li>
-            <li>Öppna <strong>Inställningar → Appar → Safari → Tillägg</strong> och aktivera <strong>KolladSafariGuard</strong>.</li>
-            <li>Ge behörighet för <em>Alla webbplatser</em> så att Realtime Guard täcker alla länkar i Safari.</li>
-          </ol>
-          <button id="verifySetupBtn" class="secondary-btn" type="button">Kontrollera Realtime Guard</button>
-          <div id="setupFeedback" class="helper-note"></div>
+      <!-- Snabbkoll av faktura / BG / PG -->
+      <div class="card">
+        <h3>Kolla faktura eller BG/PG</h3>
+        <p class="card-sub">Kontrollera bankgiro, plusgiro eller organisationsnummer mot varningslistor.</p>
+        <div class="input-row">
+          <input type="text" id="invoiceInput" placeholder="BG/PG eller org.nr..." />
+          <button type="button" class="btn-secondary" id="checkInvoiceBtn">Kolla</button>
         </div>
-      </section>
+        <div id="invoiceResult" class="mini-result hidden"></div>
+      </div>
+    </section>
 
-      <!-- FLIK 3: KOLLA -->
-      <section id="tab-check" class="tab-view" aria-label="Kolla">
-        <div class="card section-card">
-          <h2 class="section-heading">Kontrollera SMS eller länk</h2>
-          <p class="section-sub">Klistra in ett helt meddelande eller en misstänkt webbadress för omedelbar riskbedömning.</p>
+    <!-- FLIK 2: SKYDD & BAKGRUNDSVAKT -->
+    <section id="tab-shields" class="tab-panel">
+      <div class="card">
+        <h2>Dina aktiva skyddslager</h2>
+        <p class="card-sub">Kollad arbetar i bakgrunden på din iPhone för att stoppa bedrägerier innan pengar skickas.</p>
 
-          <textarea
-            id="deepCheckTextarea"
-            class="textarea-box"
-            rows="4"
-            placeholder="Exempel: PostNord: Ditt paket har tullavgift. Bekräfta här: https://postnord-paket-se.example/betala"
-          ></textarea>
-
-          <div class="sample-chips">
-            <button type="button" class="chip-btn" data-sample="PostNord: Ditt paket har tullavgift på 34 kr. Klicka här: http://postnord-avgift-se.com/pay">Testa PostNord-bluff</button>
-            <button type="button" class="chip-btn" data-sample="Hej mamma, jag har tappat mobilen och skriver från nytt nummer. Kan du swisha 1200 kr?">Testa Swish-bluff</button>
-            <button type="button" class="chip-btn" data-sample="1177 Vårdguiden: Din tid på vårdcentralen i Norrköping är bokad torsdag kl 09:30.">Testa äkta SMS</button>
+        <div class="shield-item">
+          <div>
+            <strong>1. Snabbkoll i Facebook & Messenger</strong>
+            <p>Dubbelknacka på baksidan (Back Tap) eller tryck på Action-knappen för att skanna chatten med OCR.</p>
           </div>
-
-          <button id="deepCheckBtn" class="primary-scan-btn" type="button">Analysera meddelande</button>
-          <div id="deepCheckResult" class="result-box hidden"></div>
-        </div>
-      </section>
-
-      <!-- FLIK 4: BLUFFRADAR -->
-      <section id="tab-alerts" class="tab-view" aria-label="Bluffradar">
-        <div class="card section-card">
-          <div class="row-between">
-            <div class="radar-title-wrap">
-              <span class="radar-pulse" aria-hidden="true"></span>
-              <h2 class="section-heading" style="margin: 0;">Bluffradar</h2>
-            </div>
-            <span class="count-tag" id="alertsCounterText">3 aktiva</span>
-          </div>
-          <p class="section-sub" style="margin-top: 6px;">Aktuella bedrägerivågor i Sverige. Dela en varning till anhöriga innan de hinner klicka.</p>
-
-          <div class="filter-pills" id="radarFilterBar">
-            <button type="button" class="filter-pill active" data-filter="all">Alla</button>
-            <button type="button" class="filter-pill" data-filter="paket">Paket &amp; tull</button>
-            <button type="button" class="filter-pill" data-filter="swish">Swish &amp; anhörig</button>
-            <button type="button" class="filter-pill" data-filter="myndighet">Myndighet &amp; bank</button>
-          </div>
-
-          <div id="alertsFeed" class="alerts-stack"></div>
+          <button type="button" class="btn-secondary small" id="setupShortcutBtn">Aktivera</button>
         </div>
 
-        <div class="card section-card">
-          <h3 class="section-heading">Rapportera misstänkt bluff</h3>
-          <p class="section-sub">Fått ett nytt bluff-SMS? Lägg till en kort varning så syns den i din Bluffradar.</p>
-          <input id="reportTitleInput" class="report-input" type="text" placeholder="T.ex. Falskt SMS från DHL om leverans" />
-          <button id="addReportBtn" class="secondary-btn" type="button">Lägg till i Bluffradarn</button>
-        </div>
-      </section>
-
-      <!-- FLIK 5: INSTÄLLNINGAR -->
-      <section id="tab-settings" class="tab-view" aria-label="Inställningar">
-        <div class="card section-card">
-          <div class="row-between">
-            <h2 class="section-heading">Kollad Pro</h2>
-            <span class="pro-status-tag" id="trialStatusTag">7 dagars gratis provperiod</span>
+        <div class="shield-item">
+          <div>
+            <strong>2. Safari Marketplace-vakt</strong>
+            <p>Analyserar chattar och blockerar falska betalningslänkar i realtid i Safari.</p>
           </div>
-          <p class="section-sub">
-            Gratisversionen ger grundkoll och Bluffradarn. Med Kollad Pro får du fullt Realtime Guard-skydd (SMS, Safari &amp; länkar) samt obegränsade analyser.
-          </p>
-
-          <div class="plan-box">
-            <div class="plan-price">39 kr / mån <span class="plan-alt">eller 299 kr / år</span></div>
-            <div class="plan-timeline">Dag 1: Fullt skydd • Dag 5: Påminnelse • Dag 7: Löpande Pro (kan avslutas när som helst)</div>
-          </div>
-
-          <button id="toggleTrialBtn" class="primary-scan-btn" type="button">Hantera 7-dagars provperiod</button>
-          <div id="trialFeedback" class="helper-note"></div>
+          <span class="badge-on">På</span>
         </div>
 
-        <div class="card section-card">
-          <h3 class="section-heading">App &amp; integritet</h3>
-          <div class="info-row">
-            <span>Lokal databehandling</span>
-            <strong>Påslagen</strong>
+        <div class="shield-item">
+          <div>
+            <strong>3. Samtalsskydd (Vishing-ID)</strong>
+            <p>Varnar direkt på skärmen när kända telefonbedragare eller falska banker ringer.</p>
           </div>
-          <div class="info-row">
-            <span>Språk &amp; region</span>
-            <strong>Svenska (SE)</strong>
-          </div>
-          <div class="info-row">
-            <span>Version</span>
-            <strong>1.0.0 (Capacitor)</strong>
-          </div>
+          <span class="badge-on">På</span>
         </div>
-      </section>
-    </main>
 
-    <!-- Bottenmeny med 5 flikar och duotone-ikoner -->
-    <nav class="bottom-nav" aria-label="Huvudmeny">
-      <button class="nav-item active" data-target="tab-home" type="button">
-        <span class="nav-icon-wrap" aria-hidden="true">
-          <svg class="nav-svg" viewBox="0 0 24 24" width="22" height="22" fill="none">
-            <path d="M3.8 10.6L12 3.8l8.2 6.8V19a1.8 1.8 0 0 1-1.8 1.8H5.6A1.8 1.8 0 0 1 3.8 19v-8.4z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-            <path d="M9.8 20.8v-6.2h4.4v6.2" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-          </svg>
-        </span>
-        <span class="nav-label">Hem</span>
-      </button>
+        <div class="shield-item">
+          <div>
+            <strong>4. SMS-filter</strong>
+            <p>Filtrerar bort bluff-SMS om paket, fakturor och BankID automatiskt.</p>
+          </div>
+          <span class="badge-on">På</span>
+        </div>
+      </div>
+    </section>
 
-      <button class="nav-item" data-target="tab-protection" type="button">
-        <span class="nav-icon-wrap" aria-hidden="true">
-          <svg class="nav-svg" viewBox="0 0 24 24" width="22" height="22" fill="none">
-            <path d="M12 2.8L4.8 5.8v5.9c0 4.8 3.1 9 7.2 10.4 4.1-1.4 7.2-5.6 7.2-10.4V5.8L12 2.8z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-            <path d="M9 12l2 2.1 4-4.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </span>
-        <span class="nav-label">Skydd</span>
-      </button>
+    <!-- FLIK 3: FAMILJESKYDD -->
+    <section id="tab-family" class="tab-panel">
+      <div class="card">
+        <h2>Skydda familjen</h2>
+        <p class="card-sub">Lägg till föräldrar, mor-/farföräldrar eller partner för snabblarm vid misstänkta samtal eller köp.</p>
 
-      <button class="nav-item nav-center-item" data-target="tab-check" type="button">
-        <span class="center-check-circle" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
-            <path d="M12 3.2L5.5 6v5.4c0 4.3 2.8 8.1 6.5 9.4 3.7-1.3 6.5-5.1 6.5-9.4V6L12 3.2z" fill="rgba(255,255,255,0.22)"/>
-            <path d="M8.8 12.2l2.2 2.3 4.4-4.5" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </span>
-        <span class="nav-label">Kolla</span>
-      </button>
+        <div id="familyList" class="family-list"></div>
 
-      <button class="nav-item" data-target="tab-alerts" type="button">
-        <span class="nav-icon-wrap" aria-hidden="true">
-          <svg class="nav-svg" viewBox="0 0 24 24" width="22" height="22" fill="none">
-            <circle cx="12" cy="12" r="8.6" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2"/>
-            <circle cx="12" cy="12" r="4.3" stroke="currentColor" stroke-width="1.7" stroke-dasharray="2.4 2"/>
-            <circle cx="12" cy="12" r="1.7" fill="currentColor"/>
-            <path d="M12 12l5.2-5.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-        </span>
-        <span class="nav-label">Bluffradar</span>
-      </button>
+        <div class="input-group" style="margin-top: 12px;">
+          <label for="familyNameInput">Namn på anhörig</label>
+          <input type="text" id="familyNameInput" placeholder="t.ex. Mamma" />
+        </div>
+        <div class="input-group">
+          <label for="familyPhoneInput">Mobilnummer</label>
+          <input type="tel" id="familyPhoneInput" placeholder="070-123 45 67" />
+        </div>
+        <button type="button" class="btn-primary" id="addFamilyBtn">Lägg till anhörig</button>
+      </div>
+    </section>
+  </main>
 
-      <button class="nav-item" data-target="tab-settings" type="button">
-        <span class="nav-icon-wrap" aria-hidden="true">
-          <svg class="nav-svg" viewBox="0 0 24 24" width="22" height="22" fill="none">
-            <path d="M19.4 13.5a7.5 7.5 0 0 0 0-3l2-1.6a.6.6 0 0 0 .1-.7l-1.9-3.3a.6.6 0 0 0-.7-.3l-2.4 1a7.6 7.6 0 0 0-2.6-1.5l-.4-2.5a.6.6 0 0 0-.6-.5h-3.8a.6.6 0 0 0-.6.5l-.4 2.5a7.6 7.6 0 0 0-2.6 1.5l-2.4-1a.6.6 0 0 0-.7.3L2.7 8.2a.6.6 0 0 0 .1.7l2 1.6a7.5 7.5 0 0 0 0 3l-2 1.6a.6.6 0 0 0-.1.7l1.9 3.3c.2.3.5.4.7.3l2.4-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5c.1.3.3.5.6.5h3.8c.3 0 .5-.2.6-.5l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.4 1c.3.1.6 0 .7-.3l1.9-3.3a.6.6 0 0 0-.1-.7l-2-1.6z" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-            <circle cx="12" cy="12" r="2.8" fill="#ffffff" stroke="currentColor" stroke-width="2"/>
-          </svg>
-        </span>
-        <span class="nav-label">Inställningar</span>
-      </button>
-    </nav>
+  <!-- MODAL: AKUTHJÄLP VID PÅGÅENDE BEDRÄGERI -->
+  <div id="panicModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Akuthjälp – Behåll lugnet</h2>
+        <button type="button" id="closePanicBtn" class="close-btn">✕</button>
+      </div>
+      <div class="alert-banner">
+        <strong>Viktigt:</strong> Öppna ALDRIG BankID och lämna aldrig ut svarskod på uppmaning av någon som ringt dig!
+      </div>
+      <ol class="emergency-steps">
+        <li><strong>Lägg på luren direkt</strong> om någon utger sig för att vara från banken, polisen eller ett inkassobolag.</li>
+        <li><strong>Spärra kort & BankID</strong> via din banks officiella telefonnummer.</li>
+        <li><strong>Spara bevis:</strong> Ta skärmdumpar på chatt, Swish-kvitto och telefonnummer.</li>
+        <li><strong>Polisanmäl</strong> på polisen.se eller ring 114 14.</li>
+      </ol>
+      <div class="bank-links">
+        <a href="tel:11414" class="btn-danger">Ring Polisen (114 14)</a>
+        <button type="button" class="btn-secondary full" id="notifyFamilyPanicBtn">Larma anhörig via SMS nu</button>
+      </div>
+    </div>
   </div>
+
+  <!-- BOTTENMENY MED FROSTAT GLAS & IKONER -->
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" data-tab="tab-check">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <span>Kolla</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="tab-shields">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        <path d="m9 12 2 2 4-4"/>
+      </svg>
+      <span>Skydd</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="tab-family">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+      <span>Familj</span>
+    </button>
+  </nav>
 
   <script src="app.js"></script>
 </body>
