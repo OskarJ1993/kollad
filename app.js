@@ -34,6 +34,10 @@ function applyProtectionUI() {
   const iconPaused = document.getElementById("radarIconPaused");
   const statusPill = document.getElementById("overallStatus");
 
+  const shieldsHeading = document.getElementById("shieldsHeading");
+  const shieldsSubtext = document.getElementById("shieldsSubtext");
+  const shieldBadges = document.querySelectorAll(".shield-status-badge");
+
   if (heroCard) heroCard.classList.toggle("paused", !isActive);
   if (heroText) heroText.textContent = isActive ? "Realtidsskydd aktivt" : "Realtidsskydd pausat";
   if (heroBtn) heroBtn.textContent = isActive ? "Pausa skydd" : "Aktivera skydd";
@@ -46,6 +50,37 @@ function applyProtectionUI() {
       ? '<span class="pulse-dot"></span> Aktivt skydd'
       : '<span class="pulse-dot"></span> Skydd pausat';
   }
+
+  if (shieldsHeading) {
+    shieldsHeading.textContent = isActive ? "Dina aktiva skyddslager" : "Skyddslager pausade";
+  }
+  if (shieldsSubtext) {
+    shieldsSubtext.textContent = isActive
+      ? "Kollad arbetar i bakgrunden på din iPhone för att stoppa bedrägerier innan pengar skickas."
+      : "Realtidsskyddet är avstängt. Aktivera skydd igen för full bevakning i bakgrunden.";
+  }
+
+  shieldBadges.forEach(badge => {
+    badge.classList.toggle("paused", !isActive);
+    badge.textContent = isActive ? "På" : "Av";
+  });
+}
+
+function setRealtimeProtection(enabled) {
+  const settings = getSettings();
+  saveSettingsToStorage({
+    ...settings,
+    realtimeProtection: Boolean(enabled)
+  });
+  applyProtectionUI();
+}
+
+function openPauseConfirmModal() {
+  document.getElementById("confirmPauseModal")?.classList.remove("hidden");
+}
+
+function closePauseConfirmModal() {
+  document.getElementById("confirmPauseModal")?.classList.add("hidden");
 }
 
 function getAlerts() {
@@ -215,16 +250,24 @@ window.receiveNativeScanResult = function (ocrText, extractedNumber = "") {
   renderRiskResult(result);
 };
 
-// Snabbknapp i hero-kortet för att pausa/aktivera realtidsskydd
+// Snabbknapp i hero-kortet för att pausa/aktivera realtidsskydd med bekräftelse
 document.getElementById("toggleRealtimeHeroBtn")?.addEventListener("click", () => {
   const settings = getSettings();
-  const updated = {
-    ...settings,
-    realtimeProtection: settings.realtimeProtection === false ? true : false
-  };
-  saveSettingsToStorage(updated);
-  applyProtectionUI();
+  const isCurrentlyActive = settings.realtimeProtection !== false;
+  if (isCurrentlyActive) {
+    openPauseConfirmModal();
+  } else {
+    setRealtimeProtection(true);
+  }
 });
+
+document.getElementById("confirmPauseYesBtn")?.addEventListener("click", () => {
+  setRealtimeProtection(false);
+  closePauseConfirmModal();
+});
+
+document.getElementById("cancelPauseBtn")?.addEventListener("click", closePauseConfirmModal);
+document.getElementById("closeConfirmPauseBtn")?.addEventListener("click", closePauseConfirmModal);
 
 // Fliknavigering
 document.querySelectorAll(".nav-btn").forEach(btn => {
