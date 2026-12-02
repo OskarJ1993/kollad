@@ -13,6 +13,7 @@ const FLAGGED_INVOICES = new Set(["556000-0000", "123-4567"]);
 
 function getSettings() {
   return JSON.parse(localStorage.getItem("kollad_settings") || JSON.stringify({
+    realtimeProtection: true,
     threatAlerts: true,
     highAmountRule: true
   }));
@@ -20,6 +21,31 @@ function getSettings() {
 
 function saveSettingsToStorage(settings) {
   localStorage.setItem("kollad_settings", JSON.stringify(settings));
+}
+
+function applyProtectionUI() {
+  const settings = getSettings();
+  const isActive = settings.realtimeProtection !== false;
+
+  const heroCard = document.getElementById("heroRadarCard");
+  const heroText = document.getElementById("heroProtectionText");
+  const heroBtn = document.getElementById("toggleRealtimeHeroBtn");
+  const iconActive = document.getElementById("radarIconActive");
+  const iconPaused = document.getElementById("radarIconPaused");
+  const statusPill = document.getElementById("overallStatus");
+
+  if (heroCard) heroCard.classList.toggle("paused", !isActive);
+  if (heroText) heroText.textContent = isActive ? "Realtidsskydd aktivt" : "Realtidsskydd pausat";
+  if (heroBtn) heroBtn.textContent = isActive ? "Pausa skydd" : "Aktivera skydd";
+  if (iconActive) iconActive.classList.toggle("hidden", !isActive);
+  if (iconPaused) iconPaused.classList.toggle("hidden", isActive);
+
+  if (statusPill) {
+    statusPill.classList.toggle("paused", !isActive);
+    statusPill.innerHTML = isActive
+      ? '<span class="pulse-dot"></span> Aktivt skydd'
+      : '<span class="pulse-dot"></span> Skydd pausat';
+  }
 }
 
 function getAlerts() {
@@ -169,7 +195,6 @@ function renderRiskResult(result) {
   card.classList.remove("hidden");
   card.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
-  // Spara i Aviseringar om hot hittades
   if (result.level === "high" || result.level === "medium") {
     addThreatAlert({
       level: result.level,
@@ -179,7 +204,6 @@ function renderRiskResult(result) {
   }
 }
 
-// Brygga för Swift (AppIntents / Back Tap OCR / Share Extension / SafariGuard)
 window.receiveNativeScanResult = function (ocrText, extractedNumber = "") {
   if (extractedNumber) document.getElementById("swishInput").value = extractedNumber;
   if (ocrText) document.getElementById("chatContextInput").value = ocrText;
@@ -190,6 +214,17 @@ window.receiveNativeScanResult = function (ocrText, extractedNumber = "") {
   });
   renderRiskResult(result);
 };
+
+// Snabbknapp i hero-kortet för att pausa/aktivera realtidsskydd
+document.getElementById("toggleRealtimeHeroBtn")?.addEventListener("click", () => {
+  const settings = getSettings();
+  const updated = {
+    ...settings,
+    realtimeProtection: settings.realtimeProtection === false ? true : false
+  };
+  saveSettingsToStorage(updated);
+  applyProtectionUI();
+});
 
 // Fliknavigering
 document.querySelectorAll(".nav-btn").forEach(btn => {
@@ -253,6 +288,7 @@ document.getElementById("clearAlertsBtn").addEventListener("click", () => {
 // Inställningar-modal
 document.getElementById("openSettingsBtn").addEventListener("click", () => {
   const settings = getSettings();
+  document.getElementById("toggleRealtimeProtection").checked = settings.realtimeProtection !== false;
   document.getElementById("toggleThreatAlerts").checked = Boolean(settings.threatAlerts);
   document.getElementById("toggleHighAmountRule").checked = Boolean(settings.highAmountRule);
   document.getElementById("settingsModal").classList.remove("hidden");
@@ -262,26 +298,39 @@ document.getElementById("closeSettingsBtn").addEventListener("click", () => {
 });
 document.getElementById("saveSettingsBtn").addEventListener("click", () => {
   const updated = {
+    realtimeProtection: document.getElementById("toggleRealtimeProtection").checked,
     threatAlerts: document.getElementById("toggleThreatAlerts").checked,
     highAmountRule: document.getElementById("toggleHighAmountRule").checked
   };
   saveSettingsToStorage(updated);
+  applyProtectionUI();
   updateAlertBadge();
   document.getElementById("settingsModal").classList.add("hidden");
 });
 
-// Familjeskydd (lokal lagring)
+// Familjeskydd (lokal lagring + app-status)
+function getFamilyMembers() {
+  return JSON.parse(localStorage.getItem("kollad_family") || "[]");
+}
+
 function loadFamily() {
   const list = document.getElementById("familyList");
-  const members = JSON.parse(localStorage.getItem("kollad_family") || "[]");
+  const members = getFamilyMembers();
   list.innerHTML = members.length
     ? ""
     : "<p style='font-size:13px;color:#94A3B8;margin:0;'>Inga anhöriga tillagda ännu.</p>";
 
   members.forEach((m, idx) => {
+    const hasApp = m.hasApp !== false;
     const row = document.createElement("div");
     row.className = "family-member";
-    row.innerHTML = `<span><strong>${m.name}</strong> (${m.phone})</span><button type="button" data-idx="${idx}" class="close-btn">✕</button>`;
+    row.innerHTML = `
+      <div>
+        <strong>${m.name}</strong> (${m.phone})
+        <span class="member-tag ${hasApp ? "" : "sms-only"}">${hasApp ? "Kollad-app" : "Endast SMS"}</span>
+      </div>
+      <button type="button" data-idx="${idx}" class="close-btn">✕</button>
+    `;
     row.querySelector("button").addEventListener("click", () => {
       members.splice(idx, 1);
       localStorage.setItem("kollad_family", JSON.stringify(members));
@@ -294,30 +343,72 @@ function loadFamily() {
 document.getElementById("addFamilyBtn").addEventListener("click", () => {
   const name = document.getElementById("familyNameInput").value.trim();
   const phone = document.getElementById("familyPhoneInput").value.trim();
+  const hasApp = document.getElementById("familyHasAppInput").checked;
   if (!name || !phone) return;
-  const members = JSON.parse(localStorage.getItem("kollad_family") || "[]");
-  members.push({ name, phone });
+  const members = getFamilyMembers();
+  members.push({ name, phone, hasApp });
   localStorage.setItem("kollad_family", JSON.stringify(members));
   document.getElementById("familyNameInput").value = "";
   document.getElementById("familyPhoneInput").value = "";
+  document.getElementById("familyHasAppInput").checked = true;
   loadFamily();
 });
 
-// Akuthjälp-modal
+// Akuthjälp-modal: larma via appen eller via SMS
+function showPanicStatus(message) {
+  const box = document.getElementById("familyAlertStatus");
+  box.textContent = message;
+  box.classList.remove("hidden");
+}
+
+function sendSmsToMember(member) {
+  const smsBody = encodeURIComponent("Akut larm från Kollad: Jag har fått ett misstänkt bedrägerisamtal eller meddelande och vill dubbelkolla med dig.");
+  window.location.href = `sms:${member.phone}&body=${smsBody}`;
+}
+
 document.getElementById("openPanicBtn").addEventListener("click", () => {
+  document.getElementById("familyAlertStatus").classList.add("hidden");
   document.getElementById("panicModal").classList.remove("hidden");
 });
+
 document.getElementById("closePanicBtn").addEventListener("click", () => {
   document.getElementById("panicModal").classList.add("hidden");
 });
-document.getElementById("notifyFamilyPanicBtn").addEventListener("click", () => {
-  const members = JSON.parse(localStorage.getItem("kollad_family") || "[]");
+
+document.getElementById("notifyFamilyAppBtn").addEventListener("click", () => {
+  const members = getFamilyMembers();
   if (!members.length) {
-    alert("Lägg till en anhörig under fliken Familj först.");
+    showPanicStatus("Lägg till en anhörig under fliken Familj först.");
     return;
   }
-  const smsBody = encodeURIComponent("Akut larm från Kollad: Jag har fått ett misstänkt bedrägerisamtal eller meddelande och vill dubbelkolla med dig.");
-  window.location.href = `sms:${members[0].phone}&body=${smsBody}`;
+
+  const appMember = members.find(m => m.hasApp !== false);
+  if (!appMember) {
+    showPanicStatus("Ingen anhörig är markerad med Kollad-appen. Använd 'Larma via SMS' eller markera anhörig under Familj.");
+    return;
+  }
+
+  const payload = {
+    recipientName: appMember.name,
+    recipientPhone: appMember.phone,
+    message: "Akut larm från Kollad: Misstänkt bedrägeri pågår – behöver hjälp att dubbelkolla.",
+    timestamp: new Date().toISOString()
+  };
+
+  if (typeof window.sendKolladAppAlert === "function") {
+    window.sendKolladAppAlert(payload);
+  }
+
+  showPanicStatus(`✓ Applarm skickat till ${appMember.name} i Kollad-appen. Behöver du snabbare kontakt kan du även skicka via SMS.`);
+});
+
+document.getElementById("notifyFamilySmsBtn").addEventListener("click", () => {
+  const members = getFamilyMembers();
+  if (!members.length) {
+    showPanicStatus("Lägg till en anhörig under fliken Familj först.");
+    return;
+  }
+  sendSmsToMember(members[0]);
 });
 
 // Guide för Back Tap / Action-knapp
@@ -325,5 +416,6 @@ document.getElementById("setupShortcutBtn").addEventListener("click", () => {
   alert("Så aktiverar du snabbkoll:\n1. Öppna appen Genvägar på iPhone och välj 'Kolla skärmen med Kollad'.\n2. Gå till Inställningar → Hjälpmedel → Tryck → Tryck på baksidan (eller Action-knappen) och välj genvägen.");
 });
 
+applyProtectionUI();
 loadFamily();
 updateAlertBadge();
