@@ -9,18 +9,35 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand-row">
-      <div class="brand">
+    <!-- ÖVERSTA RADEN: INSTÄLLNINGAR (VÄNSTER) & AVISERINGAR (HÖGER) -->
+    <div class="utility-row">
+      <button type="button" class="icon-corner-btn" id="openSettingsBtn" aria-label="Inställningar">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+
+      <div class="brand-center">
         <div class="shield-logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             <path d="m9 12 2 2 4-4"/>
           </svg>
         </div>
         <h1>Kollad</h1>
       </div>
+
+      <button type="button" class="icon-corner-btn" id="openAlertsBtn" aria-label="Aviseringar">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        <span class="alert-count-badge hidden" id="alertCountBadge">0</span>
+      </button>
     </div>
 
+    <!-- ANDRA RADEN: STATUS & AKUTHJÄLP -->
     <div class="header-actions">
       <span class="status-pill" id="overallStatus">
         <span class="pulse-dot"></span> Aktivt skydd
@@ -186,6 +203,55 @@
       </div>
     </section>
   </main>
+
+  <!-- MODAL: AVISERINGAR VID HITTADE HOT -->
+  <div id="alertsModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Aviseringar & upptäckta hot</h2>
+        <button type="button" id="closeAlertsBtn" class="close-btn">✕</button>
+      </div>
+      <p class="card-sub" style="margin-bottom: 10px;">Senaste varningarna från Swish-, chatt-, faktura- och bakgrundsskanning.</p>
+      <div id="alertsList" class="alerts-list"></div>
+      <button type="button" class="btn-secondary full" style="margin-top: 12px;" id="clearAlertsBtn">Rensa aviseringar</button>
+    </div>
+  </div>
+
+  <!-- MODAL: INSTÄLLNINGAR -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Inställningar</h2>
+        <button type="button" id="closeSettingsBtn" class="close-btn">✕</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <strong>Hotaviseringar</strong>
+          <p>Visa räknare och spara varningar när bedrägerimönster hittas.</p>
+        </div>
+        <input type="checkbox" id="toggleThreatAlerts" class="toggle-switch" checked />
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <strong>Varning vid högt belopp (≥ 1 000 kr)</strong>
+          <p>Flagga förskotts-Swish på dyrare varor utan upphämtning.</p>
+        </div>
+        <input type="checkbox" id="toggleHighAmountRule" class="toggle-switch" checked />
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <strong>Lokal analys utan molndelning</strong>
+          <p>All chatt- och OCR-analys körs lokalt på enheten.</p>
+        </div>
+        <span class="badge-on">Aktiv</span>
+      </div>
+
+      <button type="button" class="btn-primary" style="margin-top: 14px;" id="saveSettingsBtn">Spara inställningar</button>
+    </div>
+  </div>
 
   <!-- MODAL: AKUTHJÄLP VID PÅGÅENDE BEDRÄGERI -->
   <div id="panicModal" class="modal hidden">
