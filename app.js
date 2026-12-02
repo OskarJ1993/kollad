@@ -1,10 +1,9 @@
 // ==========================================
 // KONFIGURATION FÖR KOLLAD BACKEND PÅ RENDER
 // ==========================================
-const KOLLAD_API_BASE = "https://kollad-1.onrender.com"; // Byt till er exakta Render-URL
+const KOLLAD_API_BASE = "https://kollad-1.onrender.com";
 const KOLLAD_APP_KEY = "kollad-mobile-secret-2026";
 
-// Endast UI-inställningar i localStorage (så paus-knapp och inställningar överlever sidladdning)
 function getSettings() {
   return JSON.parse(localStorage.getItem("kollad_settings") || JSON.stringify({
     realtimeProtection: true,
@@ -97,7 +96,6 @@ async function apiPost(endpoint, payload) {
   return data;
 }
 
-// Aviseringar hämtas och sparas via Render (familjegrupp-endpointen som bas)
 let sessionAlerts = [];
 
 function getFamilyCode() {
@@ -184,9 +182,6 @@ function renderAlertsList() {
   `).join("");
 }
 
-// ==========================================
-// AI-ANALYS VIA RENDER (/api/check)
-// ==========================================
 async function analyzeWithRenderServer({ target, chatText, price }) {
   const settings = getSettings();
   const parts = [];
@@ -208,17 +203,17 @@ async function analyzeWithRenderServer({ target, chatText, price }) {
     familyCode: getFamilyCode()
   });
 
-  const level = ["high", "medium", "low"].includes(ai.riskLevel) ? ai.riskLevel : "medium";
-  const scoreMap = { high: 88, medium: 52, low: 10 };
+  const level = ["high", "medium", "low"].includes(ai.riskLevel) ? ai.riskLevel : "low";
+  const scoreMap = { high: 88, medium: 52, low: 12 };
   const badgeMap = { high: "Hög risk", medium: "Medelrisk", low: "Låg risk" };
 
   return {
     score: scoreMap[level],
     level,
     badge: badgeMap[level],
-    title: ai.riskLabel || "Analys klar",
+    title: ai.riskLabel || (level === "low" ? "INGA NEGATIVA TRÄFFAR" : "Analys klar"),
     reasons: ai.summary ? [ai.summary] : ["Granskad av Kollad-servern."],
-    advice: ai.advice || "Var försiktig och betala aldrig i förskott utan trygghet."
+    advice: ai.advice || "Att inga varningar hittats garanterar inte att det är säkert – swisha aldrig i förskott utan trygghet och lämna aldrig ut BankID."
   };
 }
 
@@ -322,7 +317,7 @@ document.getElementById("runRiskCheckBtn").addEventListener("click", async () =>
   const price = document.getElementById("priceInput").value;
 
   btn.disabled = true;
-  btn.textContent = "Analyserar på servern...";
+  btn.textContent = "Söker och analyserar...";
 
   try {
     const result = await analyzeWithRenderServer({ target, chatText, price });
@@ -400,7 +395,7 @@ document.getElementById("saveSettingsBtn").addEventListener("click", () => {
   document.getElementById("settingsModal").classList.add("hidden");
 });
 
-// Familjeskydd (anhöriga i sessionslista + larm till Render)
+// Familjeskydd
 let sessionFamilyMembers = [];
 
 function loadFamily() {
