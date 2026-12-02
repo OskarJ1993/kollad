@@ -55,20 +55,26 @@
     <!-- FLIK 1: KOLLA INNAN DU SWISHAR / BETALAR -->
     <section id="tab-check" class="tab-panel active">
       <div class="hero-radar-card">
+<div class="hero-radar-card" id="heroRadarCard">
         <div class="hero-text">
-          <h2>Skydd aktivt –<br/>4 av 4 lager på</h2>
-          <p>Realtidsskydd aktivt dygnet runt</p>
+          <p id="heroProtectionText">Realtidsskydd aktivt</p>
         </div>
-        <div class="radar-visual" aria-hidden="true">
+        <div class="radar-visual" id="radarVisual" aria-hidden="true">
           <div class="radar-ring ring-1"></div>
           <div class="radar-ring ring-2"></div>
           <div class="radar-sweep"></div>
-          <div class="radar-core">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <div class="radar-core" id="radarCore">
+            <svg id="radarIconActive" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="20 6 9 17 4 12"/>
             </svg>
-            <span>4/4</span>
+            <svg id="radarIconPaused" class="hidden" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6" y="5" width="4" height="14" rx="1"/>
+              <rect x="14" y="5" width="4" height="14" rx="1"/>
+            </svg>
           </div>
+        </div>
+        <button type="button" class="hero-toggle-btn" id="toggleRealtimeHeroBtn">Pausa skydd</button>
+      </div>
         </div>
       </div>
 
