@@ -366,10 +366,19 @@ document.getElementById("openAlertsBtn").addEventListener("click", async () => {
 document.getElementById("closeAlertsBtn").addEventListener("click", () => {
   document.getElementById("alertsModal").classList.add("hidden");
 });
-document.getElementById("clearAlertsBtn").addEventListener("click", () => {
+document.getElementById("clearAlertsBtn").addEventListener("click", async () => {
   sessionAlerts = [];
   updateAlertBadge();
   renderAlertsList();
+
+  try {
+    await fetch(`${KOLLAD_API_BASE}/api/group/${encodeURIComponent(getFamilyCode())}`, {
+      method: "DELETE",
+      headers: { "x-app-key": KOLLAD_APP_KEY }
+    });
+  } catch {
+    // Ignorera nätverksfel
+  }
 });
 
 // Inställningar-modal
@@ -442,9 +451,41 @@ function showPanicStatus(message) {
   box.classList.remove("hidden");
 }
 
-function sendSmsToMember(member) {
-  const smsBody = encodeURIComponent("Akut larm från Kollad: Jag har fått ett misstänkt bedrägerisamtal eller meddelande och vill dubbelkolla med dig.");
-  window.location.href = `sms:${member.phone}&body=${smsBody}`;
+function formatSmsNumber(phone) {
+  return String(phone || "").replace(/[^\d+]/g, "").trim();
+}
+
+function buildSmsMessage(member) {
+  const namePart = member?.name ? ` (${member.name})` : "";
+  return `Akut larm från Kollad${namePart}: Jag har fått ett misstänkt bedrägerisamtal eller meddelande och vill dubbelkolla med dig.`;
+}
+
+async function sendSmsToMember(member) {
+  const cleanPhone = formatSmsNumber(member?.phone);
+  if (!cleanPhone) {
+    showPanicStatus("Ogiltigt mobilnummer på anhörig.");
+    return;
+  }
+
+  const bodyText = buildSmsMessage(member);
+
+  if (typeof window.KolladNativeSms?.composeSms === "function") {
+    try {
+      await window.KolladNativeSms.composeSms({
+        phone: cleanPhone,
+        body: bodyText
+      });
+      showPanicStatus(`✓ SMS-fönster öppnat för ${member.name} (${cleanPhone}).`);
+      return;
+    } catch (err) {
+      console.warn("Native SMS misslyckades, provar sms:-länk:", err);
+    }
+  }
+
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const separator = isIOS ? "&" : "?";
+  const smsUrl = `sms:${encodeURIComponent(cleanPhone)}${separator}body=${encodeURIComponent(bodyText)}`;
+  window.location.href = smsUrl;
 }
 
 document.getElementById("openPanicBtn").addEventListener("click", () => {
@@ -489,12 +530,12 @@ document.getElementById("notifyFamilyAppBtn").addEventListener("click", async ()
   }
 });
 
-document.getElementById("notifyFamilySmsBtn").addEventListener("click", () => {
+document.getElementById("notifyFamilySmsBtn").addEventListener("click", async () => {
   if (!sessionFamilyMembers.length) {
     showPanicStatus("Lägg till en anhörig under fliken Familj först.");
     return;
   }
-  sendSmsToMember(sessionFamilyMembers[0]);
+  await sendSmsToMember(sessionFamilyMembers[0]);
 });
 
 // Guide för Back Tap / Action-knapp
