@@ -35,7 +35,7 @@ body {
   padding-bottom: calc(88px + env(safe-area-inset-bottom));
 }
 
-/* TOPBAR */
+/* TOPBAR MED HÖRNKNAPPAR */
 .topbar {
   padding: 12px 18px 14px;
   background: rgba(11, 18, 32, 0.78);
@@ -47,32 +47,68 @@ body {
   z-index: 20;
 }
 
-.brand-row {
+.utility-row {
   display: flex;
   align-items: center;
-  margin-bottom: 10px;
+  justify-content: space-between;
+  margin-bottom: 11px;
 }
 
-.brand {
+.icon-corner-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: #E2E8F0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.icon-corner-btn:active {
+  transform: scale(0.96);
+}
+
+.alert-count-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.65);
+}
+
+.brand-center {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
 }
 
 .shield-logo {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   background: linear-gradient(135deg, #2563EB, #0EA5E9);
   color: #fff;
   display: grid;
   place-items: center;
-  box-shadow: 0 0 16px rgba(37, 99, 235, 0.5);
+  box-shadow: 0 0 14px rgba(37, 99, 235, 0.5);
 }
 
-.brand h1 {
+.brand-center h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 700;
   letter-spacing: -0.3px;
 }
@@ -454,8 +490,8 @@ input:focus, textarea:focus {
   line-height: 1.45;
 }
 
-/* SHIELD ITEMS & FAMILY */
-.shield-item {
+/* SHIELD ITEMS, ALERTS & SETTINGS */
+.shield-item, .setting-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -464,15 +500,23 @@ input:focus, textarea:focus {
   border-top: 1px solid var(--border);
 }
 
-.shield-item strong {
+.shield-item strong, .setting-row strong {
   font-size: 14.5px;
 }
 
-.shield-item p {
+.shield-item p, .setting-row p {
   margin: 4px 0 0;
   font-size: 13px;
   color: var(--muted);
   line-height: 1.35;
+}
+
+.toggle-switch {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 .badge-on {
@@ -483,6 +527,42 @@ input:focus, textarea:focus {
   font-size: 12px;
   padding: 4px 11px;
   border-radius: 999px;
+}
+
+.alerts-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.alert-entry {
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+
+.alert-entry.high {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+}
+
+.alert-entry.medium {
+  border-color: var(--warn-border);
+  background: var(--warn-bg);
+}
+
+.alert-entry-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.alert-entry strong {
+  font-size: 14px;
+  display: block;
 }
 
 .family-member {
