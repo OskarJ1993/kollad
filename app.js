@@ -1,7 +1,7 @@
 // ==========================================
 // KONFIGURATION FÖR KOLLAD BACKEND PÅ RENDER
 // ==========================================
-const KOLLAD_API_BASE = "https://kollad-backend.onrender.com"; // Byt till er exakta Render-URL
+const KOLLAD_API_BASE = "https://kollad-1.onrender.com"; // Byt till er exakta Render-URL
 const KOLLAD_APP_KEY = "kollad-mobile-secret-2026";
 
 // Endast UI-inställningar i localStorage (så paus-knapp och inställningar överlever sidladdning)
