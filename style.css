@@ -35,10 +35,10 @@ body {
   padding-bottom: calc(88px + env(safe-area-inset-bottom));
 }
 
-/* TOPBAR MED HÖRNKNAPPAR */
+/* TOPBAR MED HÖRNKNAPPAR PÅ EN RAD */
 .topbar {
   padding: 12px 18px 14px;
-  background: rgba(11, 18, 32, 0.78);
+  background: rgba(11, 18, 32, 0.84);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--border);
@@ -49,25 +49,37 @@ body {
 
 .utility-row {
   display: flex;
+  flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 11px;
+  width: 100%;
+  margin-bottom: 12px;
 }
 
 .icon-corner-btn {
   position: relative;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: #E2E8F0;
-  display: grid;
-  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: #CBD5E1 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
 }
 
+.icon-corner-btn svg {
+  display: block;
+  flex-shrink: 0;
+  color: inherit;
+}
+
 .icon-corner-btn:active {
+  background: rgba(255, 255, 255, 0.12) !important;
   transform: scale(0.96);
 }
 
@@ -86,23 +98,26 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 10px rgba(239, 68, 68, 0.65);
 }
 
 .brand-center {
   display: flex;
+  flex-direction: row;
   align-items: center;
+  justify-content: center;
   gap: 9px;
 }
 
 .shield-logo {
   width: 30px;
   height: 30px;
+  flex-shrink: 0;
   border-radius: 9px;
   background: linear-gradient(135deg, #2563EB, #0EA5E9);
   color: #fff;
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   box-shadow: 0 0 14px rgba(37, 99, 235, 0.5);
 }
 
@@ -110,11 +125,14 @@ body {
   margin: 0;
   font-size: 21px;
   font-weight: 700;
+  line-height: 1;
   letter-spacing: -0.3px;
+  white-space: nowrap;
 }
 
 .header-actions {
   display: flex;
+  flex-direction: row;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
@@ -131,6 +149,7 @@ body {
   border: 1px solid rgba(52, 211, 153, 0.35);
   padding: 6px 13px;
   border-radius: 999px;
+  white-space: nowrap;
 }
 
 .pulse-dot {
@@ -159,6 +178,7 @@ body {
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .container {
@@ -593,7 +613,7 @@ input:focus, textarea:focus {
   bottom: 0;
   left: 0;
   right: 0;
-  background: rgba(15, 23, 42, 0.82);
+  background: rgba(15, 23, 42, 0.84);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-top: 1px solid var(--border);
@@ -606,7 +626,7 @@ input:focus, textarea:focus {
 .nav-btn {
   flex: 1;
   border: none;
-  background: none;
+  background: none !important;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -651,7 +671,7 @@ input:focus, textarea:focus {
 
 .close-btn {
   border: none;
-  background: none;
+  background: none !important;
   color: var(--muted);
   font-size: 18px;
   cursor: pointer;
