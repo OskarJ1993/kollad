@@ -142,9 +142,9 @@
 
     <!-- FLIK 2: SKYDD & BAKGRUNDSVAKT -->
     <section id="tab-shields" class="tab-panel">
-      <div class="card">
-        <h2>Dina aktiva skyddslager</h2>
-        <p class="card-sub">Kollad arbetar i bakgrunden på din iPhone för att stoppa bedrägerier innan pengar skickas.</p>
+      <div class="card" id="shieldsOverviewCard">
+        <h2 id="shieldsHeading">Dina aktiva skyddslager</h2>
+        <p class="card-sub" id="shieldsSubtext">Kollad arbetar i bakgrunden på din iPhone för att stoppa bedrägerier innan pengar skickas.</p>
 
         <div class="shield-item">
           <div>
@@ -159,7 +159,7 @@
             <strong>2. Safari Marketplace-vakt</strong>
             <p>Analyserar chattar och blockerar falska betalningslänkar i realtid i Safari.</p>
           </div>
-          <span class="badge-on">På</span>
+          <span class="badge-on shield-status-badge">På</span>
         </div>
 
         <div class="shield-item">
@@ -167,7 +167,7 @@
             <strong>3. Samtalsskydd (Vishing-ID)</strong>
             <p>Varnar direkt på skärmen när kända telefonbedragare eller falska banker ringer.</p>
           </div>
-          <span class="badge-on">På</span>
+          <span class="badge-on shield-status-badge">På</span>
         </div>
 
         <div class="shield-item">
@@ -175,7 +175,7 @@
             <strong>4. SMS-filter</strong>
             <p>Filtrerar bort bluff-SMS om paket, fakturor och BankID automatiskt.</p>
           </div>
-          <span class="badge-on">På</span>
+          <span class="badge-on shield-status-badge">På</span>
         </div>
       </div>
     </section>
@@ -204,6 +204,23 @@
       </div>
     </section>
   </main>
+
+  <!-- MODAL: BEKRÄFTA PAUS AV SKYDD -->
+  <div id="confirmPauseModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Pausa realtidsskydd?</h2>
+        <button type="button" id="closeConfirmPauseBtn" class="close-btn">✕</button>
+      </div>
+      <p class="card-sub" style="margin-bottom: 14px;">
+        Är du säker på att du vill stänga av skyddet? Då pausas skyddslagren tills du aktiverar dem igen.
+      </p>
+      <div class="confirm-actions">
+        <button type="button" class="btn-secondary" id="cancelPauseBtn">Nej</button>
+        <button type="button" class="btn-danger" style="margin-bottom: 0;" id="confirmPauseYesBtn">Ja, pausa skydd</button>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL: AVISERINGAR VID HITTADE HOT -->
   <div id="alertsModal" class="modal hidden">
