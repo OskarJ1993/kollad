@@ -1,437 +1,208 @@
-const state = {
-  realtimeActive: true,
-  strictLinks: true,
-  urgencyDetection: true,
-  statusPage: 1,
-  trialActive: true,
-  radarFilter: "all",
-  alerts: [
-    {
-      id: "postnord-tull",
-      category: "paket",
-      risk: "Hög risk",
-      title: "PostNord: 'Paket har anlänt – betala tullavgift'",
-      meta: "SMS • Vanligast i veckan",
-      summary: "Bluff-SMS ber om kortbetalning på omdirigeringssida innan leverans.",
-      shareText: "Varning från Kollad: Falska PostNord-SMS om tullavgift cirkulerar. Klicka inte på länken och ange inga kortuppgifter."
-    },
-    {
-      id: "nytt-nummer",
-      category: "swish",
-      risk: "Hög risk",
-      title: "Swish-bluff: 'Hej mamma, nytt nummer'",
-      meta: "SMS & WhatsApp • Aktiv våg",
-      summary: "Bedragare utger sig för att vara anhörig med trasig mobil och ber om snabb överföring.",
-      shareText: "Varning från Kollad: Bedragare skickar SMS om 'nytt nummer' och ber om Swish. Ring alltid upp på det gamla numret först."
-    },
-    {
-      id: "skatteverket-aterbaring",
-      category: "myndighet",
-      risk: "Varning",
-      title: "Skatteverket: 'Du har ett nytt meddelande'",
-      meta: "SMS & länk • Pågående",
-      summary: "Länkar till kopierade inloggningssidor för att komma åt konto- eller kortuppgifter.",
-      shareText: "Varning från Kollad: Se upp för falska meddelanden som utger sig för att vara från Skatteverket."
+// Lokal regelbas för svenska Marketplace- & Swish-bedrägerier
+const SCAM_PATTERNS = [
+  { regex: /swish(a|ar)?.*(f[öo]rskott|handpenning|frakt|idag|nu)/i, points: 35, reason: "Krav på förskotts-Swish eller fraktbetalning i förväg" },
+  { regex: /(kan inte|hinner inte|bortrest|annan ort|jobbar).*(ses|m[öo]tas|h[äa]mta)/i, points: 30, reason: "Undanflykter mot att träffas och visa varan på plats" },
+  { regex: /(postnord|dhl|schenker|instabox|budfirma).*(l[äa]nk|f[öo]rs[äa]kring|betala|epost|mejl|mail)/i, points: 45, reason: "Klassiskt bud-/fraktbedrägeri med betalningslänk" },
+  { regex: /(m[åa]nga|flera).*(intresserade|h[öo]rt av sig|k[öo]a)/i, points: 20, reason: "Tidspress ('flera andra vill köpa') för att få dig att betala snabbt" },
+  { regex: /(bankid|s[äa]kerhetskod|kortnummer|cvc)/i, points: 60, reason: "Uppmaning kring BankID eller kortuppgifter – extrem varning" },
+  { regex: /(bit\.ly|tinyurl|postnord-|swish-|bankid-|\.xyz|\.top|\.shop)/i, points: 50, reason: "Misstänkt eller förkortad webblänk" }
+];
+
+const FLAGGED_NUMBERS = new Set(["0700000000", "0730000000"]);
+const FLAGGED_INVOICES = new Set(["556000-0000", "123-4567"]);
+
+function normalizeDigits(str) {
+  return (str || "").replace(/[^\d]/g, "");
+}
+
+function analyzeMarketplaceRisk({ target, chatText, price }) {
+  let score = 0;
+  const reasons = [];
+
+  const cleanTarget = (target || "").trim();
+  const digits = normalizeDigits(cleanTarget);
+
+  if (digits && FLAGGED_NUMBERS.has(digits)) {
+    score += 75;
+    reasons.push("Numret finns rapporterat i varningslistan.");
+  }
+
+  if (cleanTarget && /^https?:\/\//i.test(cleanTarget)) {
+    score += 25;
+    reasons.push("Extern länk angiven – kontrollera alltid domännamnet noga.");
+  }
+
+  const combinedText = `${cleanTarget}\n${chatText || ""}`;
+  for (const rule of SCAM_PATTERNS) {
+    if (rule.regex.test(combinedText)) {
+      score += rule.points;
+      reasons.push(rule.reason);
     }
-  ]
+  }
+
+  if (price && Number(price) >= 1000 && /swish/i.test(combinedText) && !/ses|h[äa]mta/i.test(combinedText)) {
+    score += 15;
+    reasons.push("Högre belopp (≥ 1 000 kr) utan överenskommen upphämtning på plats.");
+  }
+
+  score = Math.min(score, 100);
+
+  let level = "low";
+  let badge = "Låg risk";
+  let title = "Inga kända varningssignaler hittades";
+  let advice = "Tips: Be ändå säljaren skicka en nytagen bild på varan med dagens datum bredvid innan du Swishar förskott.";
+
+  if (score >= 50) {
+    level = "high";
+    badge = "Hög risk";
+    title = "Varning för förskottsbedrägeri";
+    advice = "Swisha INTE i förskott. Säljare av varor som inte finns använder nästan alltid brådska och ursäkter för att slippa ses. Kräv upphämtning på plats eller avbryt affären.";
+  } else if (score >= 25) {
+    level = "medium";
+    badge = "Medelrisk";
+    title = "Var försiktig – flera risksignaler";
+    advice = "Kolla säljarens Facebook-profil (hur gammalt är kontot, finns vänner/historik?) och be om bild på varan med en handskriven lapp med dagens datum.";
+  }
+
+  return { score, level, badge, title, reasons, advice };
+}
+
+function renderRiskResult(result) {
+  const card = document.getElementById("riskResultCard");
+  card.className = `card result-card ${result.level}`;
+
+  document.getElementById("riskBadge").textContent = result.badge;
+  document.getElementById("riskScoreNumber").textContent = result.score;
+  document.getElementById("riskTitle").textContent = result.title;
+
+  // Uppdatera den cirkulära riskmätaren (omkrets = 2 * pi * 48 ≈ 301.6)
+  const circumference = 301.6;
+  const offset = circumference - (result.score / 100) * circumference;
+  const gaugeFill = document.getElementById("gaugeFill");
+  if (gaugeFill) {
+    gaugeFill.style.strokeDashoffset = offset;
+  }
+
+  const list = document.getElementById("riskReasons");
+  list.innerHTML = "";
+  const items = result.reasons.length ? result.reasons : ["Inga direkta bedrägerimönster hittades i texten."];
+  items.forEach(r => {
+    const li = document.createElement("li");
+    li.textContent = r;
+    list.appendChild(li);
+  });
+
+  document.getElementById("riskAdvice").textContent = result.advice;
+  card.classList.remove("hidden");
+  card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+// Brygga för Swift (AppIntents / Back Tap OCR / Share Extension)
+window.receiveNativeScanResult = function (ocrText, extractedNumber = "") {
+  if (extractedNumber) document.getElementById("swishInput").value = extractedNumber;
+  if (ocrText) document.getElementById("chatContextInput").value = ocrText;
+  const result = analyzeMarketplaceRisk({
+    target: extractedNumber,
+    chatText: ocrText,
+    price: document.getElementById("priceInput").value
+  });
+  renderRiskResult(result);
 };
 
-const navButtons = document.querySelectorAll(".nav-item");
-const tabViews = document.querySelectorAll(".tab-view");
-
-const homeRealtimeToggle = document.getElementById("homeRealtimeToggle");
-const protRealtimeToggle = document.getElementById("protRealtimeToggle");
-const rtStrictLinksToggle = document.getElementById("rtStrictLinksToggle");
-const rtUrgencyToggle = document.getElementById("rtUrgencyToggle");
-
-const homeRealtimePill = document.getElementById("homeRealtimePill");
-const subSmsStatus = document.getElementById("subSmsStatus");
-const subSafariStatus = document.getElementById("subSafariStatus");
-const subEngineStatus = document.getElementById("subEngineStatus");
-
-const incSmsDot = document.getElementById("incSmsDot");
-const incSafariDot = document.getElementById("incSafariDot");
-const incLiveDot = document.getElementById("incLiveDot");
-
-const rtLiveBanner = document.getElementById("rtLiveBanner");
-const rtLiveBannerText = document.getElementById("rtLiveBannerText");
-
-const quickScanInput = document.getElementById("quickScanInput");
-const clearScanBtn = document.getElementById("clearScanBtn");
-const quickScanBtn = document.getElementById("quickScanBtn");
-const quickScanResult = document.getElementById("quickScanResult");
-
-const deepCheckTextarea = document.getElementById("deepCheckTextarea");
-const deepCheckBtn = document.getElementById("deepCheckBtn");
-const deepCheckResult = document.getElementById("deepCheckResult");
-
-const homeRadarList = document.getElementById("homeRadarList");
-const alertsFeed = document.getElementById("alertsFeed");
-const alertCountBadge = document.getElementById("alertCountBadge");
-const alertsCounterText = document.getElementById("alertsCounterText");
-
-const toggleTrialBtn = document.getElementById("toggleTrialBtn");
-const trialStatusTag = document.getElementById("trialStatusTag");
-const trialFeedback = document.getElementById("trialFeedback");
-const proBadge = document.getElementById("proBadge");
-
-function switchTab(targetId) {
-  navButtons.forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.target === targetId);
+// Fliknavigering
+document.querySelectorAll(".nav-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(btn.dataset.tab).classList.add("active");
   });
-  tabViews.forEach((view) => {
-    view.classList.toggle("active", view.id === targetId);
-  });
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
+});
 
-function setStatusPage(pageNum) {
-  state.statusPage = pageNum;
-  [1, 2, 3].forEach((num) => {
-    const pageEl = document.getElementById(`statusPage${num}`);
-    if (pageEl) pageEl.classList.toggle("active", num === pageNum);
-  });
-  document.querySelectorAll(".page-dots .dot").forEach((dot) => {
-    dot.classList.toggle("active", Number(dot.dataset.page) === pageNum);
-  });
-}
+// Klistra in från urklipp
+document.getElementById("pasteBtn").addEventListener("click", async () => {
+  try {
+    const text = await navigator.clipboard.readText();
+    if (text) document.getElementById("swishInput").value = text.trim();
+  } catch {
+    alert("Klistra in direkt i fältet ovan.");
+  }
+});
 
-// Swajp sidled på statuskort
-const statusCarousel = document.getElementById("statusCarousel");
-let touchStartX = 0;
-let touchStartY = 0;
+// Kör riskanalys
+document.getElementById("runRiskCheckBtn").addEventListener("click", () => {
+  const target = document.getElementById("swishInput").value;
+  const chatText = document.getElementById("chatContextInput").value;
+  const price = document.getElementById("priceInput").value;
+  renderRiskResult(analyzeMarketplaceRisk({ target, chatText, price }));
+});
 
-if (statusCarousel) {
-  statusCarousel.addEventListener(
-    "touchstart",
-    (e) => {
-      if (!e.touches || e.touches.length === 0) return;
-      touchStartX = e.touches[0].clientX;
-      touchStartY = e.touches[0].clientY;
-    },
-    { passive: true }
-  );
-
-  statusCarousel.addEventListener(
-    "touchend",
-    (e) => {
-      if (!e.changedTouches || e.changedTouches.length === 0) return;
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-
-      if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy)) return;
-
-      if (dx < 0 && state.statusPage < 3) {
-        setStatusPage(state.statusPage + 1);
-      } else if (dx > 0 && state.statusPage > 1) {
-        setStatusPage(state.statusPage - 1);
-      }
-    },
-    { passive: true }
-  );
-}
-
-function syncProtectionUI() {
-  const on = state.realtimeActive;
-  homeRealtimeToggle.checked = on;
-  protRealtimeToggle.checked = on;
-  rtStrictLinksToggle.checked = state.strictLinks;
-  rtUrgencyToggle.checked = state.urgencyDetection;
-
-  homeRealtimePill.textContent = on ? "Aktivt" : "Pausat";
-  homeRealtimePill.className = on ? "badge-active" : "badge-paused";
-
-  subSmsStatus.textContent = on
-    ? "Ingår i Realtime Guard • Aktivt"
-    : "Pausat (aktivera Realtime Guard)";
-  subSafariStatus.textContent = on
-    ? "Ingår i Realtime Guard • Aktivt"
-    : "Pausat (aktivera Realtime Guard)";
-  subEngineStatus.textContent = on
-    ? "100% lokalt • Ingen data skickas"
-    : "Realtidsanalys är pausad";
-
-  [incSmsDot, incSafariDot, incLiveDot].forEach((el) => {
-    if (!el) return;
-    el.textContent = on ? "✓" : "–";
-    el.classList.toggle("off", !on);
-  });
-
-  if (!on) {
-    rtLiveBanner.className = "rt-live-banner paused";
-    rtLiveBannerText.textContent = "Realtime Guard är pausad – tryck Skanna nu för manuell koll";
+// Fakturakoll
+document.getElementById("checkInvoiceBtn").addEventListener("click", () => {
+  const val = document.getElementById("invoiceInput").value.trim();
+  const box = document.getElementById("invoiceResult");
+  if (!val) return;
+  box.classList.remove("hidden");
+  if (FLAGGED_INVOICES.has(val)) {
+    box.textContent = "⚠️ Varning: Numret förekommer i varningslistor för bluffakturor.";
   } else {
-    runRealtimePreview(quickScanInput.value);
+    box.textContent = "✓ Inga direkta träffar i den lokala varningslistan. Kontrollera alltid mottagarnamn på Bolagsverket/Allabolag.";
   }
+});
+
+// Familjeskydd (lokal lagring)
+function loadFamily() {
+  const list = document.getElementById("familyList");
+  const members = JSON.parse(localStorage.getItem("kollad_family") || "[]");
+  list.innerHTML = members.length
+    ? ""
+    : "<p style='font-size:13px;color:#94A3B8;margin:0;'>Inga anhöriga tillagda ännu.</p>";
+
+  members.forEach((m, idx) => {
+    const row = document.createElement("div");
+    row.className = "family-member";
+    row.innerHTML = `<span><strong>${m.name}</strong> (${m.phone})</span><button type="button" data-idx="${idx}" class="close-btn">✕</button>`;
+    row.querySelector("button").addEventListener("click", () => {
+      members.splice(idx, 1);
+      localStorage.setItem("kollad_family", JSON.stringify(members));
+      loadFamily();
+    });
+    list.appendChild(row);
+  });
 }
 
-function syncTrialUI() {
-  trialStatusTag.textContent = state.trialActive ? "7 dagars trial aktiv" : "Gratisversion (begränsad)";
-  proBadge.textContent = state.trialActive ? "7d Trial" : "Gratis";
-}
+document.getElementById("addFamilyBtn").addEventListener("click", () => {
+  const name = document.getElementById("familyNameInput").value.trim();
+  const phone = document.getElementById("familyPhoneInput").value.trim();
+  if (!name || !phone) return;
+  const members = JSON.parse(localStorage.getItem("kollad_family") || "[]");
+  members.push({ name, phone });
+  localStorage.setItem("kollad_family", JSON.stringify(members));
+  document.getElementById("familyNameInput").value = "";
+  document.getElementById("familyPhoneInput").value = "";
+  loadFamily();
+});
 
-function analyzeContent(rawText) {
-  const text = (rawText || "").trim();
-  const lower = text.toLowerCase();
-
-  if (!text) {
-    return {
-      level: "warn",
-      headline: "Klistra in ett SMS eller en länk först",
-      detail: "Skriv eller klistra in meddelandet eller webbadressen du vill kontrollera."
-    };
-  }
-
-  const highRiskSignals = [
-    "tullavgift",
-    "betala avgift",
-    "nytt nummer",
-    "swisha",
-    "skatteåterbäring",
-    "spärrat konto",
-    "verifiera ditt konto",
-    "http://"
-  ];
-
-  const suspiciousDomains = [
-    "-se.com",
-    "postnord-paket",
-    "postnord-avgift",
-    "klarna-kund",
-    "bankid-sakerhet",
-    "xn--"
-  ];
-
-  const shorteners = ["bit.ly/", "tinyurl.com/", "t.co/", "rb.gy/"];
-  const urgencyWords = ["brådskande", "inom 24 timmar", "senast idag", "spärras", "tullavgift", "swisha"];
-
-  const hasHighRisk =
-    highRiskSignals.some((word) => lower.includes(word)) ||
-    (state.urgencyDetection && urgencyWords.some((w) => lower.includes(w)));
-
-  const hasBadDomain =
-    suspiciousDomains.some((dom) => lower.includes(dom)) ||
-    (state.strictLinks && shorteners.some((s) => lower.includes(s)));
-
-  if (hasHighRisk || hasBadDomain) {
-    return {
-      level: "danger",
-      headline: "Hög risk – sannolikt bluff / smishing",
-      detail: "Klicka inte på länken, skicka inga pengar och lämna aldrig kort- eller BankID-uppgifter via meddelandet."
-    };
-  }
-
-  const hasLink = lower.includes("http://") || lower.includes("https://") || lower.includes("www.");
-  if (hasLink) {
-    return {
-      level: "warn",
-      headline: "Medel risk – granska avsändaren noga",
-      detail: "Meddelandet innehåller en länk. Öppna hellre den officiella appen eller hemsidan direkt i stället för att klicka i SMS:et."
-    };
-  }
-
-  return {
-    level: "safe",
-    headline: "Inga tydliga bluffsignaler hittade",
-    detail: "Texten visar inga klassiska bluffmönster just nu, men var alltid vaksam om någon pressar dig till snabb betalning."
-  };
-}
-
-function runRealtimePreview(value) {
-  if (!state.realtimeActive) return;
-  const trimmed = (value || "").trim();
-  if (!trimmed) {
-    rtLiveBanner.className = "rt-live-banner";
-    rtLiveBannerText.textContent = "Realtime Guard bevakar SMS, Safari & länkar";
+// Akuthjälp-modal
+document.getElementById("openPanicBtn").addEventListener("click", () => {
+  document.getElementById("panicModal").classList.remove("hidden");
+});
+document.getElementById("closePanicBtn").addEventListener("click", () => {
+  document.getElementById("panicModal").classList.add("hidden");
+});
+document.getElementById("notifyFamilyPanicBtn").addEventListener("click", () => {
+  const members = JSON.parse(localStorage.getItem("kollad_family") || "[]");
+  if (!members.length) {
+    alert("Lägg till en anhörig under fliken Familj först.");
     return;
   }
-
-  const res = analyzeContent(trimmed);
-  if (res.level === "danger") {
-    rtLiveBanner.className = "rt-live-banner alert-hit";
-    rtLiveBannerText.textContent = "Realtime Guard: Bluffsignal upptäckt i texten!";
-  } else if (res.level === "warn") {
-    rtLiveBanner.className = "rt-live-banner";
-    rtLiveBannerText.textContent = "Realtime Guard: Länk upptäckt – granska noga";
-  } else {
-    rtLiveBanner.className = "rt-live-banner";
-    rtLiveBannerText.textContent = "Realtime Guard aktiv – inga direkta varningstecken";
-  }
-}
-
-function renderResult(container, res) {
-  container.className = `result-box ${res.level}`;
-  container.innerHTML = `<strong>${res.headline}</strong><div>${res.detail}</div>`;
-}
-
-async function shareWarning(text) {
-  try {
-    if (navigator.share) {
-      await navigator.share({ title: "Kollad – Bluffvarning", text });
-    } else if (navigator.clipboard) {
-      await navigator.clipboard.writeText(text);
-      alert("Varningen kopierades till urklipp så du kan klistra in den i chatten.");
-    }
-  } catch {
-    // Avbruten delning ignoreras
-  }
-}
-
-function renderRadar() {
-  alertCountBadge.textContent = String(state.alerts.length);
-  alertsCounterText.textContent = `${state.alerts.length} aktiva`;
-
-  homeRadarList.innerHTML = "";
-  state.alerts.slice(0, 2).forEach((item) => {
-    const row = document.createElement("div");
-    row.className = "radar-row";
-    row.innerHTML = `
-      <div class="radar-row-info">
-        <div class="radar-row-title">${item.title}</div>
-        <div class="radar-row-meta">${item.meta}</div>
-      </div>
-      <button type="button" class="mini-share-btn">Dela varning</button>
-    `;
-    row.querySelector(".mini-share-btn").addEventListener("click", () => shareWarning(item.shareText));
-    homeRadarList.appendChild(row);
-  });
-
-  const visibleAlerts =
-    state.radarFilter === "all"
-      ? state.alerts
-      : state.alerts.filter((a) => a.category === state.radarFilter);
-
-  alertsFeed.innerHTML = "";
-  visibleAlerts.forEach((item) => {
-    const el = document.createElement("div");
-    el.className = "alert-item";
-    el.innerHTML = `
-      <div class="alert-item-top">
-        <span class="alert-title">${item.title}</span>
-        <span class="risk-pill">${item.risk}</span>
-      </div>
-      <p class="alert-msg">${item.summary}</p>
-      <button type="button" class="share-btn">Dela varning</button>
-    `;
-    el.querySelector(".share-btn").addEventListener("click", () => shareWarning(item.shareText));
-    alertsFeed.appendChild(el);
-  });
-}
-
-// Händelser
-navButtons.forEach((btn) => {
-  btn.addEventListener("click", () => switchTab(btn.dataset.target));
+  const smsBody = encodeURIComponent("Akut larm från Kollad: Jag har fått ett misstänkt bedrägerisamtal eller meddelande och vill dubbelkolla med dig.");
+  window.location.href = `sms:${members[0].phone}&body=${smsBody}`;
 });
 
-document.querySelectorAll(".page-dots .dot").forEach((dot) => {
-  dot.addEventListener("click", () => setStatusPage(Number(dot.dataset.page)));
+// Guide för Back Tap / Action-knapp
+document.getElementById("setupShortcutBtn").addEventListener("click", () => {
+  alert("Så aktiverar du snabbkoll:\n1. Öppna appen Genvägar på iPhone och välj 'Kolla skärmen med Kollad'.\n2. Gå till Inställningar → Hjälpmedel → Tryck → Tryck på baksidan (eller Action-knappen) och välj genvägen.");
 });
 
-["openGuardDetails1", "openGuardDetails2", "openGuardDetails3"].forEach((id) => {
-  const el = document.getElementById(id);
-  if (el) el.addEventListener("click", () => switchTab("tab-protection"));
-});
-
-document.getElementById("headerShieldBtn").addEventListener("click", () => switchTab("tab-protection"));
-document.getElementById("headerAlertsBtn").addEventListener("click", () => switchTab("tab-alerts"));
-document.getElementById("openFullRadarBtn").addEventListener("click", () => switchTab("tab-alerts"));
-
-homeRealtimeToggle.addEventListener("change", (e) => {
-  state.realtimeActive = e.target.checked;
-  syncProtectionUI();
-});
-
-protRealtimeToggle.addEventListener("change", (e) => {
-  state.realtimeActive = e.target.checked;
-  syncProtectionUI();
-});
-
-rtStrictLinksToggle.addEventListener("change", (e) => {
-  state.strictLinks = e.target.checked;
-  runRealtimePreview(quickScanInput.value);
-});
-
-rtUrgencyToggle.addEventListener("change", (e) => {
-  state.urgencyDetection = e.target.checked;
-  runRealtimePreview(quickScanInput.value);
-});
-
-quickScanInput.addEventListener("input", (e) => {
-  runRealtimePreview(e.target.value);
-});
-
-clearScanBtn.addEventListener("click", () => {
-  quickScanInput.value = "";
-  quickScanResult.className = "result-box hidden";
-  runRealtimePreview("");
-  quickScanInput.focus();
-});
-
-quickScanBtn.addEventListener("click", () => {
-  renderResult(quickScanResult, analyzeContent(quickScanInput.value));
-});
-
-quickScanInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") {
-    renderResult(quickScanResult, analyzeContent(quickScanInput.value));
-  }
-});
-
-document.querySelectorAll(".chip-btn").forEach((chip) => {
-  chip.addEventListener("click", () => {
-    deepCheckTextarea.value = chip.dataset.sample || "";
-    renderResult(deepCheckResult, analyzeContent(deepCheckTextarea.value));
-  });
-});
-
-deepCheckBtn.addEventListener("click", () => {
-  renderResult(deepCheckResult, analyzeContent(deepCheckTextarea.value));
-});
-
-document.querySelectorAll(".filter-pill").forEach((pill) => {
-  pill.addEventListener("click", () => {
-    document.querySelectorAll(".filter-pill").forEach((p) => p.classList.remove("active"));
-    pill.classList.add("active");
-    state.radarFilter = pill.dataset.filter || "all";
-    renderRadar();
-  });
-});
-
-document.getElementById("addReportBtn").addEventListener("click", () => {
-  const input = document.getElementById("reportTitleInput");
-  const val = input.value.trim();
-  if (!val) return;
-
-  state.alerts.unshift({
-    id: `user-${Date.now()}`,
-    category: "paket",
-    risk: "Rapporterad",
-    title: val,
-    meta: "Inrapporterad nu • Sverige",
-    summary: "Användarrapporterad misstänkt bluff i Kollads Bluffradar.",
-    shareText: `Varning från Kollad: ${val}. Var försiktig med länkar och okända avsändare.`
-  });
-  input.value = "";
-  renderRadar();
-});
-
-document.getElementById("verifySetupBtn").addEventListener("click", () => {
-  const feedback = document.getElementById("setupFeedback");
-  feedback.textContent = state.realtimeActive
-    ? "Realtime Guard är aktivt och täcker SMS-filtrering, Safari-skydd och direkt länkgranskning."
-    : "Realtime Guard är pausat – slå på reglaget ovan för att aktivera SMS-, Safari- och länkskydd.";
-});
-
-toggleTrialBtn.addEventListener("click", () => {
-  state.trialActive = !state.trialActive;
-  syncTrialUI();
-  trialFeedback.textContent = state.trialActive
-    ? "7-dagars gratis provperiod är aktiv (39 kr/mån eller 299 kr/år efter dag 7)."
-    : "Provperiod pausad – du använder nu grundläget med Bluffradarn.";
-});
-
-// Initiera
-setStatusPage(1);
-syncProtectionUI();
-syncTrialUI();
-renderRadar();
+loadFamily();
