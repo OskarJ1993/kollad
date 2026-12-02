@@ -9,10 +9,9 @@
 </head>
 <body>
   <header class="topbar">
-    <!-- ÖVERSTA RADEN: INSTÄLLNINGAR (VÄNSTER) & AVISERINGAR (HÖGER) -->
     <div class="utility-row">
       <button type="button" class="icon-corner-btn" id="openSettingsBtn" aria-label="Inställningar">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3"/>
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
         </svg>
@@ -29,7 +28,7 @@
       </div>
 
       <button type="button" class="icon-corner-btn" id="openAlertsBtn" aria-label="Aviseringar">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
           <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
         </svg>
@@ -37,7 +36,6 @@
       </button>
     </div>
 
-    <!-- ANDRA RADEN: STATUS & AKUTHJÄLP -->
     <div class="header-actions">
       <span class="status-pill" id="overallStatus">
         <span class="pulse-dot"></span> Aktivt skydd
@@ -56,7 +54,6 @@
   <main class="container">
     <!-- FLIK 1: KOLLA INNAN DU SWISHAR / BETALAR -->
     <section id="tab-check" class="tab-panel active">
-      <!-- Premium Skydds-radar Hero -->
       <div class="hero-radar-card">
         <div class="hero-text">
           <h2>Skydd aktivt –<br/>4 av 4 lager på</h2>
@@ -75,7 +72,6 @@
         </div>
       </div>
 
-      <!-- Huvudkort: Kolla innan du Swishar -->
       <div class="card">
         <h2>Kolla innan du Swishar</h2>
         <p class="card-sub">Klistra in Swish-nummer, telefonnummer, länk eller chatttext från t.ex. Facebook Marketplace.</p>
@@ -106,7 +102,6 @@
         </button>
       </div>
 
-      <!-- Resultatkort med rund riskmätare -->
       <div id="riskResultCard" class="card result-card high hidden">
         <div class="result-grid">
           <div class="gauge-col">
@@ -131,7 +126,6 @@
         <div class="advice-box" id="riskAdvice"></div>
       </div>
 
-      <!-- Snabbkoll av faktura / BG / PG -->
       <div class="card">
         <h3>Kolla faktura eller BG/PG</h3>
         <p class="card-sub">Kontrollera bankgiro, plusgiro eller organisationsnummer mot varningslistor.</p>
@@ -276,7 +270,6 @@
     </div>
   </div>
 
-  <!-- BOTTENMENY MED FROSTAT GLAS & IKONER -->
   <nav class="bottom-nav">
     <button type="button" class="nav-btn active" data-tab="tab-check">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
