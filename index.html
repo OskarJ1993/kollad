@@ -13,7 +13,7 @@
       <button type="button" class="icon-corner-btn" id="openSettingsBtn" aria-label="Inställningar">
         <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3"/>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
         </svg>
       </button>
 
@@ -54,8 +54,7 @@
   <main class="container">
     <!-- FLIK 1: KOLLA INNAN DU SWISHAR / BETALAR -->
     <section id="tab-check" class="tab-panel active">
-      <div class="hero-radar-card">
-<div class="hero-radar-card" id="heroRadarCard">
+      <div class="hero-radar-card" id="heroRadarCard">
         <div class="hero-text">
           <p id="heroProtectionText">Realtidsskydd aktivt</p>
         </div>
@@ -74,8 +73,6 @@
           </div>
         </div>
         <button type="button" class="hero-toggle-btn" id="toggleRealtimeHeroBtn">Pausa skydd</button>
-      </div>
-        </div>
       </div>
 
       <div class="card">
@@ -199,6 +196,10 @@
           <label for="familyPhoneInput">Mobilnummer</label>
           <input type="tel" id="familyPhoneInput" placeholder="070-123 45 67" />
         </div>
+        <label class="checkbox-inline">
+          <input type="checkbox" id="familyHasAppInput" checked />
+          <span>Har Kollad-appen (möjliggör direkt applarm)</span>
+        </label>
         <button type="button" class="btn-primary" id="addFamilyBtn">Lägg till anhörig</button>
       </div>
     </section>
@@ -223,6 +224,14 @@
       <div class="modal-header">
         <h2>Inställningar</h2>
         <button type="button" id="closeSettingsBtn" class="close-btn">✕</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <strong>Realtidsskydd</strong>
+          <p>Håll bakgrunds- och realtidsskyddet aktivt i appen.</p>
+        </div>
+        <input type="checkbox" id="toggleRealtimeProtection" class="toggle-switch" checked />
       </div>
 
       <div class="setting-row">
@@ -271,7 +280,11 @@
       </ol>
       <div class="bank-links">
         <a href="tel:11414" class="btn-danger">Ring Polisen (114 14)</a>
-        <button type="button" class="btn-secondary full" id="notifyFamilyPanicBtn">Larma anhörig via SMS nu</button>
+        <div class="alert-channel-row">
+          <button type="button" class="btn-primary" id="notifyFamilyAppBtn">Larma via appen</button>
+          <button type="button" class="btn-secondary" id="notifyFamilySmsBtn">Larma via SMS</button>
+        </div>
+        <div id="familyAlertStatus" class="mini-result hidden"></div>
       </div>
     </div>
   </div>
