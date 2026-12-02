@@ -11,11 +11,85 @@ const SCAM_PATTERNS = [
 const FLAGGED_NUMBERS = new Set(["0700000000", "0730000000"]);
 const FLAGGED_INVOICES = new Set(["556000-0000", "123-4567"]);
 
+function getSettings() {
+  return JSON.parse(localStorage.getItem("kollad_settings") || JSON.stringify({
+    threatAlerts: true,
+    highAmountRule: true
+  }));
+}
+
+function saveSettingsToStorage(settings) {
+  localStorage.setItem("kollad_settings", JSON.stringify(settings));
+}
+
+function getAlerts() {
+  return JSON.parse(localStorage.getItem("kollad_alerts") || "[]");
+}
+
+function saveAlerts(alerts) {
+  localStorage.setItem("kollad_alerts", JSON.stringify(alerts));
+  updateAlertBadge();
+}
+
+function updateAlertBadge() {
+  const settings = getSettings();
+  const badge = document.getElementById("alertCountBadge");
+  const alerts = getAlerts();
+  if (!settings.threatAlerts || alerts.length === 0) {
+    badge.classList.add("hidden");
+    badge.textContent = "0";
+    return;
+  }
+  badge.textContent = alerts.length > 99 ? "99+" : String(alerts.length);
+  badge.classList.remove("hidden");
+}
+
+function addThreatAlert({ level, title, detail }) {
+  const settings = getSettings();
+  if (!settings.threatAlerts) return;
+  if (level !== "high" && level !== "medium") return;
+
+  const alerts = getAlerts();
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+
+  alerts.unshift({
+    id: Date.now(),
+    level,
+    title,
+    detail,
+    time: timeStr
+  });
+
+  saveAlerts(alerts.slice(0, 30));
+}
+
+function renderAlertsList() {
+  const container = document.getElementById("alertsList");
+  const alerts = getAlerts();
+  if (!alerts.length) {
+    container.innerHTML = "<p style='font-size:13.5px;color:#94A3B8;margin:0;'>Inga upptäckta hot sparade ännu.</p>";
+    return;
+  }
+
+  container.innerHTML = alerts.map(item => `
+    <div class="alert-entry ${item.level}">
+      <div class="alert-entry-top">
+        <span>${item.level === "high" ? "Hög risk" : "Medelrisk"}</span>
+        <span>${item.time}</span>
+      </div>
+      <strong>${item.title}</strong>
+      <p style="margin:4px 0 0;font-size:12.5px;color:#E2E8F0;">${item.detail}</p>
+    </div>
+  `).join("");
+}
+
 function normalizeDigits(str) {
   return (str || "").replace(/[^\d]/g, "");
 }
 
 function analyzeMarketplaceRisk({ target, chatText, price }) {
+  const settings = getSettings();
   let score = 0;
   const reasons = [];
 
@@ -40,7 +114,7 @@ function analyzeMarketplaceRisk({ target, chatText, price }) {
     }
   }
 
-  if (price && Number(price) >= 1000 && /swish/i.test(combinedText) && !/ses|h[äa]mta/i.test(combinedText)) {
+  if (settings.highAmountRule && price && Number(price) >= 1000 && /swish/i.test(combinedText) && !/ses|h[äa]mta/i.test(combinedText)) {
     score += 15;
     reasons.push("Högre belopp (≥ 1 000 kr) utan överenskommen upphämtning på plats.");
   }
@@ -75,7 +149,6 @@ function renderRiskResult(result) {
   document.getElementById("riskScoreNumber").textContent = result.score;
   document.getElementById("riskTitle").textContent = result.title;
 
-  // Uppdatera den cirkulära riskmätaren (omkrets = 2 * pi * 48 ≈ 301.6)
   const circumference = 301.6;
   const offset = circumference - (result.score / 100) * circumference;
   const gaugeFill = document.getElementById("gaugeFill");
@@ -95,9 +168,18 @@ function renderRiskResult(result) {
   document.getElementById("riskAdvice").textContent = result.advice;
   card.classList.remove("hidden");
   card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+  // Spara i Aviseringar om hot hittades
+  if (result.level === "high" || result.level === "medium") {
+    addThreatAlert({
+      level: result.level,
+      title: `${result.title} (${result.score}/100)`,
+      detail: items[0]
+    });
+  }
 }
 
-// Brygga för Swift (AppIntents / Back Tap OCR / Share Extension)
+// Brygga för Swift (AppIntents / Back Tap OCR / Share Extension / SafariGuard)
 window.receiveNativeScanResult = function (ocrText, extractedNumber = "") {
   if (extractedNumber) document.getElementById("swishInput").value = extractedNumber;
   if (ocrText) document.getElementById("chatContextInput").value = ocrText;
@@ -145,9 +227,47 @@ document.getElementById("checkInvoiceBtn").addEventListener("click", () => {
   box.classList.remove("hidden");
   if (FLAGGED_INVOICES.has(val)) {
     box.textContent = "⚠️ Varning: Numret förekommer i varningslistor för bluffakturor.";
+    addThreatAlert({
+      level: "high",
+      title: "Flaggad faktura / BG-nummer",
+      detail: `Numret ${val} finns i varningslistan för bluffakturor.`
+    });
   } else {
     box.textContent = "✓ Inga direkta träffar i den lokala varningslistan. Kontrollera alltid mottagarnamn på Bolagsverket/Allabolag.";
   }
+});
+
+// Aviseringar-modal
+document.getElementById("openAlertsBtn").addEventListener("click", () => {
+  renderAlertsList();
+  document.getElementById("alertsModal").classList.remove("hidden");
+});
+document.getElementById("closeAlertsBtn").addEventListener("click", () => {
+  document.getElementById("alertsModal").classList.add("hidden");
+});
+document.getElementById("clearAlertsBtn").addEventListener("click", () => {
+  saveAlerts([]);
+  renderAlertsList();
+});
+
+// Inställningar-modal
+document.getElementById("openSettingsBtn").addEventListener("click", () => {
+  const settings = getSettings();
+  document.getElementById("toggleThreatAlerts").checked = Boolean(settings.threatAlerts);
+  document.getElementById("toggleHighAmountRule").checked = Boolean(settings.highAmountRule);
+  document.getElementById("settingsModal").classList.remove("hidden");
+});
+document.getElementById("closeSettingsBtn").addEventListener("click", () => {
+  document.getElementById("settingsModal").classList.add("hidden");
+});
+document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+  const updated = {
+    threatAlerts: document.getElementById("toggleThreatAlerts").checked,
+    highAmountRule: document.getElementById("toggleHighAmountRule").checked
+  };
+  saveSettingsToStorage(updated);
+  updateAlertBadge();
+  document.getElementById("settingsModal").classList.add("hidden");
 });
 
 // Familjeskydd (lokal lagring)
@@ -206,3 +326,4 @@ document.getElementById("setupShortcutBtn").addEventListener("click", () => {
 });
 
 loadFamily();
+updateAlertBadge();
