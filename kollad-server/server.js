@@ -141,13 +141,9 @@ let radarCache = {
 };
 
 // ==========================================
-// GEMINI-HJÄLPFUNKTION
+// GEMINI-HJÄLPFUNKTION (MED WEBBSÖKNING)
 // ==========================================
-async function callGemini({ prompt, imageBase64 = null }) {
-  if (!GEMINI_API_KEY) {
-    throw new Error('GEMINI_API_KEY saknas på servern.');
-  }
-
+async function runGeminiRequest({ prompt, imageBase64 = null, useWebSearch = false }) {
   const parts = [{ text: prompt }];
   if (imageBase64) {
     const match = imageBase64.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
@@ -161,17 +157,24 @@ async function callGemini({ prompt, imageBase64 = null }) {
     }
   }
 
+  const body = {
+    contents: [{ parts }],
+    generationConfig: {
+      temperature: 0.15
+    }
+  };
+
+  if (useWebSearch) {
+    body.tools = [{ google_search: {} }];
+  } else {
+    body.generationConfig.responseMimeType = 'application/json';
+  }
+
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
   const resp = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts }],
-      generationConfig: {
-        temperature: 0.15,
-        responseMimeType: 'application/json'
-      }
-    })
+    body: JSON.stringify(body)
   });
 
   const data = await resp.json();
@@ -179,8 +182,32 @@ async function callGemini({ prompt, imageBase64 = null }) {
     throw new Error(data?.error?.message || `Gemini API-fel (${resp.status})`);
   }
 
-  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-  return JSON.parse(rawText);
+  const rawText = data?.candidates?.[0]?.content?.parts
+    ?.map(p => p.text || '')
+    .join('\n')
+    .trim() || '{}';
+
+  const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) {
+    throw new Error('Kunde inte tolka AI-svaret.');
+  }
+  return JSON.parse(jsonMatch[0]);
+}
+
+async function callGemini({ prompt, imageBase64 = null, useWebSearch = false }) {
+  if (!GEMINI_API_KEY) {
+    throw new Error('GEMINI_API_KEY saknas på servern.');
+  }
+
+  if (!useWebSearch) {
+    return runGeminiRequest({ prompt, imageBase64, useWebSearch: false });
+  }
+
+  try {
+    return await runGeminiRequest({ prompt, imageBase64, useWebSearch: true });
+  } catch {
+    return runGeminiRequest({ prompt, imageBase64, useWebSearch: false });
+  }
 }
 
 // ==========================================
@@ -229,29 +256,34 @@ app.post('/api/check', async (req, res) => {
     }
 
     const prompt = `Du är säkerhetsassistent i den svenska anti-bedrägeriappen "Kollad".
-Analysera följande SMS, länk, mejl, annonslänk eller telefonnummer ur ett svenskt konsumentperspektiv.
-Användaren har angett att pågående telefonsamtal är: ${inActiveCall ? 'JA (MYCKET HÖG RISK FÖR VISHING)' : 'NEJ'}.
+Granska följande telefonnummer, Swish-nummer, länk, SMS eller chattmeddelande ur ett svenskt konsumentperspektiv.
+Använd webbsökning för att kontrollera om telefonnumret, Swish-numret, länken eller avsändaren förekommer i varningar, bluffrapporter, omdömen eller negativa sammanhang på internet (t.ex. bluffvarningar, omdömessajter, forum eller bedrägerirapporter).
+Pågående telefonsamtal: ${inActiveCall ? 'JA (MYCKET HÖG RISK FÖR VISHING)' : 'NEJ'}.
 
 Innehåll att granska:
 """
 ${text}
 """
 
+Regler för bedömning:
+- Om du hittar konkreta rapporter om bedrägeri, spam, aggressiv telefonförsäljning eller bluffkopplingar på nätet, eller om texten innehåller tydliga bedrägerimönster (t.ex. förskotts-Swish utan att ses, falska budlänkar, BankID-uppmaningar): sätt "riskLevel": "high" (eller "medium" vid mildare spam/osäkerhet) och förklara vad som hittades.
+- Om du INTE hittar några negativa rapporter eller varningssignaler på internet och texten i övrigt saknar bluffmönster: sätt "riskLevel": "low" och "riskLabel": "INGA NEGATIVA TRÄFFAR". Skriv i "summary" att inga varningar eller negativa omnämnanden hittades vid sökning, och påminn ALLTID i "advice" om att ett nummer eller en avsändare utan varningar ändå kan användas vid bedrägeri (t.ex. nyregistrerade kontantkort eller nummerkapning/spoofing) – swisha aldrig i förskott utan trygghet och lämna aldrig ut BankID.
+
 Svara ENDAST med giltig JSON i exakt detta format:
 {
   "riskLevel": "high" | "medium" | "low",
-  "riskLabel": "HÖG RISK – BLUFF" | "VARNING – OSÄKERT" | "SER SÄKERT UT",
+  "riskLabel": "HÖG RISK – BLUFF" | "VARNING – OSÄKERT" | "INGA NEGATIVA TRÄFFAR",
   "summary": "Kort och tydlig sammanfattning på 1-2 meningar på svenska.",
-  "advice": "Konkret handlingsråd på svenska (t.ex. klicka inte, signera aldrig med BankID, swisha inte i förskott)."
+  "advice": "Konkret handlingsråd på svenska."
 }`;
 
-    const ai = await callGemini({ prompt });
-    const riskLevel = ['high', 'medium', 'low'].includes(ai.riskLevel) ? ai.riskLevel : 'medium';
+    const ai = await callGemini({ prompt, useWebSearch: true });
+    const riskLevel = ['high', 'medium', 'low'].includes(ai.riskLevel) ? ai.riskLevel : 'low';
     const result = {
       riskLevel,
-      riskLabel: ai.riskLabel || 'VARNING – OSÄKERT',
-      summary: ai.summary || 'Innehållet bör granskas noggrant.',
-      advice: ai.advice || 'Klicka inte på länkar och signera aldrig med BankID på uppmaning.',
+      riskLabel: ai.riskLabel || (riskLevel === 'low' ? 'INGA NEGATIVA TRÄFFAR' : 'VARNING – OSÄKERT'),
+      summary: ai.summary || 'Inga negativa rapporter hittades vid sökning.',
+      advice: ai.advice || 'Att inga varningar hittats garanterar inte att det är säkert – swisha aldrig i förskott utan trygghet och lämna aldrig ut BankID.',
       source: 'Kollad AI'
     };
 
@@ -360,7 +392,7 @@ Svara ENDAST med giltig JSON i exakt detta format:
   "summary": "Kort och tydlig varning på 1-2 meningar på svenska."
 }`;
 
-    const ai = await callGemini({ prompt });
+    const ai = await callGemini({ prompt, useWebSearch: true });
     const riskLevel = ['high', 'medium', 'low'].includes(ai.riskLevel) ? ai.riskLevel : 'medium';
     const summary = ai.summary || `Sidan (${host}) liknar ett känt bedrägeri. Lämna inte ut kortuppgifter eller BankID.`;
 
