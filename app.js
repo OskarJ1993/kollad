@@ -1,16 +1,10 @@
-// Lokal regelbas för svenska Marketplace- & Swish-bedrägerier
-const SCAM_PATTERNS = [
-  { regex: /swish(a|ar)?.*(f[öo]rskott|handpenning|frakt|idag|nu)/i, points: 35, reason: "Krav på förskotts-Swish eller fraktbetalning i förväg" },
-  { regex: /(kan inte|hinner inte|bortrest|annan ort|jobbar).*(ses|m[öo]tas|h[äa]mta)/i, points: 30, reason: "Undanflykter mot att träffas och visa varan på plats" },
-  { regex: /(postnord|dhl|schenker|instabox|budfirma).*(l[äa]nk|f[öo]rs[äa]kring|betala|epost|mejl|mail)/i, points: 45, reason: "Klassiskt bud-/fraktbedrägeri med betalningslänk" },
-  { regex: /(m[åa]nga|flera).*(intresserade|h[öo]rt av sig|k[öo]a)/i, points: 20, reason: "Tidspress ('flera andra vill köpa') för att få dig att betala snabbt" },
-  { regex: /(bankid|s[äa]kerhetskod|kortnummer|cvc)/i, points: 60, reason: "Uppmaning kring BankID eller kortuppgifter – extrem varning" },
-  { regex: /(bit\.ly|tinyurl|postnord-|swish-|bankid-|\.xyz|\.top|\.shop)/i, points: 50, reason: "Misstänkt eller förkortad webblänk" }
-];
+// ==========================================
+// KONFIGURATION FÖR KOLLAD BACKEND PÅ RENDER
+// ==========================================
+const KOLLAD_API_BASE = "https://kollad-backend.onrender.com"; // Byt till er exakta Render-URL
+const KOLLAD_APP_KEY = "kollad-mobile-secret-2026";
 
-const FLAGGED_NUMBERS = new Set(["0700000000", "0730000000"]);
-const FLAGGED_INVOICES = new Set(["556000-0000", "123-4567"]);
-
+// Endast UI-inställningar i localStorage (så paus-knapp och inställningar överlever sidladdning)
 function getSettings() {
   return JSON.parse(localStorage.getItem("kollad_settings") || JSON.stringify({
     realtimeProtection: true,
@@ -83,57 +77,102 @@ function closePauseConfirmModal() {
   document.getElementById("confirmPauseModal")?.classList.add("hidden");
 }
 
-function getAlerts() {
-  return JSON.parse(localStorage.getItem("kollad_alerts") || "[]");
+// ==========================================
+// SERVER-ANROP MOT RENDER
+// ==========================================
+async function apiPost(endpoint, payload) {
+  const resp = await fetch(`${KOLLAD_API_BASE}${endpoint}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-app-key": KOLLAD_APP_KEY
+    },
+    body: JSON.stringify(payload)
+  });
+
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    throw new Error(data.error || `Serverfel (${resp.status})`);
+  }
+  return data;
 }
 
-function saveAlerts(alerts) {
-  localStorage.setItem("kollad_alerts", JSON.stringify(alerts));
-  updateAlertBadge();
+// Aviseringar hämtas och sparas via Render (familjegrupp-endpointen som bas)
+let sessionAlerts = [];
+
+function getFamilyCode() {
+  return (localStorage.getItem("kollad_family_code") || "KOLLAD-DEMO").trim().toUpperCase();
 }
 
 function updateAlertBadge() {
   const settings = getSettings();
   const badge = document.getElementById("alertCountBadge");
-  const alerts = getAlerts();
-  if (!settings.threatAlerts || alerts.length === 0) {
+  if (!settings.threatAlerts || sessionAlerts.length === 0) {
     badge.classList.add("hidden");
     badge.textContent = "0";
     return;
   }
-  badge.textContent = alerts.length > 99 ? "99+" : String(alerts.length);
+  badge.textContent = sessionAlerts.length > 99 ? "99+" : String(sessionAlerts.length);
   badge.classList.remove("hidden");
 }
 
-function addThreatAlert({ level, title, detail }) {
+async function syncAlertsFromServer() {
+  try {
+    const resp = await fetch(`${KOLLAD_API_BASE}/api/group/${encodeURIComponent(getFamilyCode())}`, {
+      headers: { "x-app-key": KOLLAD_APP_KEY }
+    });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (Array.isArray(data.events)) {
+      sessionAlerts = data.events.map(ev => ({
+        id: ev.id,
+        level: ev.severity || "high",
+        title: ev.sender || "Upptäckt hot",
+        detail: ev.summary || ev.snippet || "",
+        time: ev.time || ""
+      }));
+      updateAlertBadge();
+    }
+  } catch {
+    // Ignorera nätverksfel vid start
+  }
+}
+
+async function addThreatAlert({ level, title, detail }) {
   const settings = getSettings();
   if (!settings.threatAlerts) return;
   if (level !== "high" && level !== "medium") return;
 
-  const alerts = getAlerts();
-  const now = new Date();
-  const timeStr = now.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
-
-  alerts.unshift({
-    id: Date.now(),
+  const nowStr = new Date().toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+  sessionAlerts.unshift({
+    id: String(Date.now()),
     level,
     title,
     detail,
-    time: timeStr
+    time: nowStr
   });
+  updateAlertBadge();
 
-  saveAlerts(alerts.slice(0, 30));
+  try {
+    await apiPost("/api/group/event", {
+      code: getFamilyCode(),
+      sender: title,
+      snippet: detail,
+      summary: detail
+    });
+  } catch {
+    // Servern hanterar loggning när uppkoppling finns
+  }
 }
 
 function renderAlertsList() {
   const container = document.getElementById("alertsList");
-  const alerts = getAlerts();
-  if (!alerts.length) {
+  if (!sessionAlerts.length) {
     container.innerHTML = "<p style='font-size:13.5px;color:#94A3B8;margin:0;'>Inga upptäckta hot sparade ännu.</p>";
     return;
   }
 
-  container.innerHTML = alerts.map(item => `
+  container.innerHTML = sessionAlerts.map(item => `
     <div class="alert-entry ${item.level}">
       <div class="alert-entry-top">
         <span>${item.level === "high" ? "Hög risk" : "Medelrisk"}</span>
@@ -145,61 +184,42 @@ function renderAlertsList() {
   `).join("");
 }
 
-function normalizeDigits(str) {
-  return (str || "").replace(/[^\d]/g, "");
-}
-
-function analyzeMarketplaceRisk({ target, chatText, price }) {
+// ==========================================
+// AI-ANALYS VIA RENDER (/api/check)
+// ==========================================
+async function analyzeWithRenderServer({ target, chatText, price }) {
   const settings = getSettings();
-  let score = 0;
-  const reasons = [];
-
-  const cleanTarget = (target || "").trim();
-  const digits = normalizeDigits(cleanTarget);
-
-  if (digits && FLAGGED_NUMBERS.has(digits)) {
-    score += 75;
-    reasons.push("Numret finns rapporterat i varningslistan.");
+  const parts = [];
+  if (target?.trim()) parts.push(`Mottagare / Länk / Nummer: ${target.trim()}`);
+  if (chatText?.trim()) parts.push(`Meddelande / Chatt:\n${chatText.trim()}`);
+  if (price) parts.push(`Angivet pris: ${price} kr`);
+  if (settings.highAmountRule && price && Number(price) >= 1000) {
+    parts.push("Regel aktiv: Varning vid högt belopp (>= 1 000 kr) utan upphämtning.");
   }
 
-  if (cleanTarget && /^https?:\/\//i.test(cleanTarget)) {
-    score += 25;
-    reasons.push("Extern länk angiven – kontrollera alltid domännamnet noga.");
+  const textPayload = parts.join("\n\n");
+  if (!textPayload) {
+    throw new Error("Ange ett Swish-nummer, en länk, chatttext eller ett pris att analysera.");
   }
 
-  const combinedText = `${cleanTarget}\n${chatText || ""}`;
-  for (const rule of SCAM_PATTERNS) {
-    if (rule.regex.test(combinedText)) {
-      score += rule.points;
-      reasons.push(rule.reason);
-    }
-  }
+  const ai = await apiPost("/api/check", {
+    text: textPayload,
+    inActiveCall: false,
+    familyCode: getFamilyCode()
+  });
 
-  if (settings.highAmountRule && price && Number(price) >= 1000 && /swish/i.test(combinedText) && !/ses|h[äa]mta/i.test(combinedText)) {
-    score += 15;
-    reasons.push("Högre belopp (≥ 1 000 kr) utan överenskommen upphämtning på plats.");
-  }
+  const level = ["high", "medium", "low"].includes(ai.riskLevel) ? ai.riskLevel : "medium";
+  const scoreMap = { high: 88, medium: 52, low: 10 };
+  const badgeMap = { high: "Hög risk", medium: "Medelrisk", low: "Låg risk" };
 
-  score = Math.min(score, 100);
-
-  let level = "low";
-  let badge = "Låg risk";
-  let title = "Inga kända varningssignaler hittades";
-  let advice = "Tips: Be ändå säljaren skicka en nytagen bild på varan med dagens datum bredvid innan du Swishar förskott.";
-
-  if (score >= 50) {
-    level = "high";
-    badge = "Hög risk";
-    title = "Varning för förskottsbedrägeri";
-    advice = "Swisha INTE i förskott. Säljare av varor som inte finns använder nästan alltid brådska och ursäkter för att slippa ses. Kräv upphämtning på plats eller avbryt affären.";
-  } else if (score >= 25) {
-    level = "medium";
-    badge = "Medelrisk";
-    title = "Var försiktig – flera risksignaler";
-    advice = "Kolla säljarens Facebook-profil (hur gammalt är kontot, finns vänner/historik?) och be om bild på varan med en handskriven lapp med dagens datum.";
-  }
-
-  return { score, level, badge, title, reasons, advice };
+  return {
+    score: scoreMap[level],
+    level,
+    badge: badgeMap[level],
+    title: ai.riskLabel || "Analys klar",
+    reasons: ai.summary ? [ai.summary] : ["Granskad av Kollad-servern."],
+    advice: ai.advice || "Var försiktig och betala aldrig i förskott utan trygghet."
+  };
 }
 
 function renderRiskResult(result) {
@@ -219,8 +239,7 @@ function renderRiskResult(result) {
 
   const list = document.getElementById("riskReasons");
   list.innerHTML = "";
-  const items = result.reasons.length ? result.reasons : ["Inga direkta bedrägerimönster hittades i texten."];
-  items.forEach(r => {
+  result.reasons.forEach(r => {
     const li = document.createElement("li");
     li.textContent = r;
     list.appendChild(li);
@@ -234,20 +253,25 @@ function renderRiskResult(result) {
     addThreatAlert({
       level: result.level,
       title: `${result.title} (${result.score}/100)`,
-      detail: items[0]
+      detail: result.reasons[0] || ""
     });
   }
 }
 
-window.receiveNativeScanResult = function (ocrText, extractedNumber = "") {
+window.receiveNativeScanResult = async function (ocrText, extractedNumber = "") {
   if (extractedNumber) document.getElementById("swishInput").value = extractedNumber;
   if (ocrText) document.getElementById("chatContextInput").value = ocrText;
-  const result = analyzeMarketplaceRisk({
-    target: extractedNumber,
-    chatText: ocrText,
-    price: document.getElementById("priceInput").value
-  });
-  renderRiskResult(result);
+
+  try {
+    const result = await analyzeWithRenderServer({
+      target: extractedNumber,
+      chatText: ocrText,
+      price: document.getElementById("priceInput").value
+    });
+    renderRiskResult(result);
+  } catch (err) {
+    alert(err.message || "Kunde inte analysera via servern.");
+  }
 };
 
 // Snabbknapp i hero-kortet för att pausa/aktivera realtidsskydd med bekräftelse
@@ -289,34 +313,58 @@ document.getElementById("pasteBtn").addEventListener("click", async () => {
   }
 });
 
-// Kör riskanalys
-document.getElementById("runRiskCheckBtn").addEventListener("click", () => {
+// Kör AI-riskanalys mot Render
+document.getElementById("runRiskCheckBtn").addEventListener("click", async () => {
+  const btn = document.getElementById("runRiskCheckBtn");
+  const originalHtml = btn.innerHTML;
   const target = document.getElementById("swishInput").value;
   const chatText = document.getElementById("chatContextInput").value;
   const price = document.getElementById("priceInput").value;
-  renderRiskResult(analyzeMarketplaceRisk({ target, chatText, price }));
+
+  btn.disabled = true;
+  btn.textContent = "Analyserar på servern...";
+
+  try {
+    const result = await analyzeWithRenderServer({ target, chatText, price });
+    renderRiskResult(result);
+  } catch (err) {
+    alert(err.message || "Fel vid anslutning till Kollad-servern.");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = originalHtml;
+  }
 });
 
-// Fakturakoll
-document.getElementById("checkInvoiceBtn").addEventListener("click", () => {
+// Fakturakoll via Render (/api/check)
+document.getElementById("checkInvoiceBtn").addEventListener("click", async () => {
   const val = document.getElementById("invoiceInput").value.trim();
   const box = document.getElementById("invoiceResult");
   if (!val) return;
   box.classList.remove("hidden");
-  if (FLAGGED_INVOICES.has(val)) {
-    box.textContent = "⚠️ Varning: Numret förekommer i varningslistor för bluffakturor.";
-    addThreatAlert({
-      level: "high",
-      title: "Flaggad faktura / BG-nummer",
-      detail: `Numret ${val} finns i varningslistan för bluffakturor.`
+  box.textContent = "Kontrollerar mot servern...";
+
+  try {
+    const ai = await apiPost("/api/check", {
+      text: `Kontrollera faktura / bankgiro / plusgiro / organisationsnummer: ${val}`,
+      inActiveCall: false
     });
-  } else {
-    box.textContent = "✓ Inga direkta träffar i den lokala varningslistan. Kontrollera alltid mottagarnamn på Bolagsverket/Allabolag.";
+    const icon = ai.riskLevel === "high" ? "⚠️" : ai.riskLevel === "medium" ? "!" : "✓";
+    box.textContent = `${icon} ${ai.summary} ${ai.advice}`;
+    if (ai.riskLevel === "high" || ai.riskLevel === "medium") {
+      addThreatAlert({
+        level: ai.riskLevel,
+        title: `Fakturakoll: ${val}`,
+        detail: ai.summary
+      });
+    }
+  } catch (err) {
+    box.textContent = `Kunde inte kontrollera fakturan: ${err.message}`;
   }
 });
 
 // Aviseringar-modal
-document.getElementById("openAlertsBtn").addEventListener("click", () => {
+document.getElementById("openAlertsBtn").addEventListener("click", async () => {
+  await syncAlertsFromServer();
   renderAlertsList();
   document.getElementById("alertsModal").classList.remove("hidden");
 });
@@ -324,7 +372,8 @@ document.getElementById("closeAlertsBtn").addEventListener("click", () => {
   document.getElementById("alertsModal").classList.add("hidden");
 });
 document.getElementById("clearAlertsBtn").addEventListener("click", () => {
-  saveAlerts([]);
+  sessionAlerts = [];
+  updateAlertBadge();
   renderAlertsList();
 });
 
@@ -351,19 +400,16 @@ document.getElementById("saveSettingsBtn").addEventListener("click", () => {
   document.getElementById("settingsModal").classList.add("hidden");
 });
 
-// Familjeskydd (lokal lagring + app-status)
-function getFamilyMembers() {
-  return JSON.parse(localStorage.getItem("kollad_family") || "[]");
-}
+// Familjeskydd (anhöriga i sessionslista + larm till Render)
+let sessionFamilyMembers = [];
 
 function loadFamily() {
   const list = document.getElementById("familyList");
-  const members = getFamilyMembers();
-  list.innerHTML = members.length
+  list.innerHTML = sessionFamilyMembers.length
     ? ""
     : "<p style='font-size:13px;color:#94A3B8;margin:0;'>Inga anhöriga tillagda ännu.</p>";
 
-  members.forEach((m, idx) => {
+  sessionFamilyMembers.forEach((m, idx) => {
     const hasApp = m.hasApp !== false;
     const row = document.createElement("div");
     row.className = "family-member";
@@ -375,8 +421,7 @@ function loadFamily() {
       <button type="button" data-idx="${idx}" class="close-btn">✕</button>
     `;
     row.querySelector("button").addEventListener("click", () => {
-      members.splice(idx, 1);
-      localStorage.setItem("kollad_family", JSON.stringify(members));
+      sessionFamilyMembers.splice(idx, 1);
       loadFamily();
     });
     list.appendChild(row);
@@ -388,16 +433,14 @@ document.getElementById("addFamilyBtn").addEventListener("click", () => {
   const phone = document.getElementById("familyPhoneInput").value.trim();
   const hasApp = document.getElementById("familyHasAppInput").checked;
   if (!name || !phone) return;
-  const members = getFamilyMembers();
-  members.push({ name, phone, hasApp });
-  localStorage.setItem("kollad_family", JSON.stringify(members));
+  sessionFamilyMembers.push({ name, phone, hasApp });
   document.getElementById("familyNameInput").value = "";
   document.getElementById("familyPhoneInput").value = "";
   document.getElementById("familyHasAppInput").checked = true;
   loadFamily();
 });
 
-// Akuthjälp-modal: larma via appen eller via SMS
+// Akuthjälp-modal: larma via servern/appen eller via SMS
 function showPanicStatus(message) {
   const box = document.getElementById("familyAlertStatus");
   box.textContent = message;
@@ -418,40 +461,45 @@ document.getElementById("closePanicBtn").addEventListener("click", () => {
   document.getElementById("panicModal").classList.add("hidden");
 });
 
-document.getElementById("notifyFamilyAppBtn").addEventListener("click", () => {
-  const members = getFamilyMembers();
-  if (!members.length) {
+document.getElementById("notifyFamilyAppBtn").addEventListener("click", async () => {
+  if (!sessionFamilyMembers.length) {
     showPanicStatus("Lägg till en anhörig under fliken Familj först.");
     return;
   }
 
-  const appMember = members.find(m => m.hasApp !== false);
+  const appMember = sessionFamilyMembers.find(m => m.hasApp !== false);
   if (!appMember) {
-    showPanicStatus("Ingen anhörig är markerad med Kollad-appen. Använd 'Larma via SMS' eller markera anhörig under Familj.");
+    showPanicStatus("Ingen anhörig är markerad med Kollad-appen. Använd 'Larma via SMS'.");
     return;
   }
 
-  const payload = {
-    recipientName: appMember.name,
-    recipientPhone: appMember.phone,
-    message: "Akut larm från Kollad: Misstänkt bedrägeri pågår – behöver hjälp att dubbelkolla.",
-    timestamp: new Date().toISOString()
-  };
-
-  if (typeof window.sendKolladAppAlert === "function") {
-    window.sendKolladAppAlert(payload);
+  try {
+    await apiPost("/api/group/event", {
+      code: getFamilyCode(),
+      sender: appMember.name,
+      snippet: `Akut larm (${appMember.phone})`,
+      summary: "Akut larm från Kollad: Misstänkt bedrägeri pågår – behöver hjälp att dubbelkolla."
+    });
+    if (typeof window.sendKolladAppAlert === "function") {
+      window.sendKolladAppAlert({
+        recipientName: appMember.name,
+        recipientPhone: appMember.phone,
+        message: "Akut larm från Kollad: Misstänkt bedrägeri pågår – behöver hjälp att dubbelkolla.",
+        timestamp: new Date().toISOString()
+      });
+    }
+    showPanicStatus(`✓ Applarm skickat via servern till ${appMember.name}.`);
+  } catch (err) {
+    showPanicStatus(`Kunde inte skicka applarm: ${err.message}`);
   }
-
-  showPanicStatus(`✓ Applarm skickat till ${appMember.name} i Kollad-appen. Behöver du snabbare kontakt kan du även skicka via SMS.`);
 });
 
 document.getElementById("notifyFamilySmsBtn").addEventListener("click", () => {
-  const members = getFamilyMembers();
-  if (!members.length) {
+  if (!sessionFamilyMembers.length) {
     showPanicStatus("Lägg till en anhörig under fliken Familj först.");
     return;
   }
-  sendSmsToMember(members[0]);
+  sendSmsToMember(sessionFamilyMembers[0]);
 });
 
 // Guide för Back Tap / Action-knapp
@@ -462,3 +510,4 @@ document.getElementById("setupShortcutBtn").addEventListener("click", () => {
 applyProtectionUI();
 loadFamily();
 updateAlertBadge();
+syncAlertsFromServer();
