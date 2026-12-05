@@ -457,6 +457,81 @@ Svara ENDAST med giltig JSON i exakt detta format:
 });
 
 // ==========================================
+// 3B. BLUFFNUMMER FÖR CALLKIT (GET /api/scam-numbers)
+// ==========================================
+let scamNumbersCache = {
+  numbers: [],
+  updatedAt: null,
+  expiresAt: 0
+};
+
+function normalizeScamPhoneNumber(raw) {
+  if (!raw) return null;
+  let digits = String(raw).replace(/\D/g, '');
+  if (!digits) return null;
+
+  if (digits.startsWith('0')) {
+    digits = '46' + digits.slice(1);
+  }
+  return /^\d{7,15}$/.test(digits) ? digits : null;
+}
+
+app.get('/api/scam-numbers', async (req, res) => {
+  const forceRefresh = req.query.refresh === '1';
+  const now = Date.now();
+
+  if (!forceRefresh && scamNumbersCache.expiresAt > now && scamNumbersCache.numbers.length > 0) {
+    return res.json({
+      cached: true,
+      updatedAt: scamNumbersCache.updatedAt,
+      count: scamNumbersCache.numbers.length,
+      numbers: scamNumbersCache.numbers
+    });
+  }
+
+  try {
+    const prompt = `Sök på webben efter aktuella rapporterade bluffnummer, bedrägerinummer eller ökända falska bank-/polis-/supportnummer i Sverige.
+Returnera ENDAST giltig JSON i exakt detta format:
+{
+  "numbers": ["46701234567"]
+}
+Regler:
+- Endast faktiska nummer med siffror (gärna svenskt format med 46 utan +).
+- Inga påhittade nummer. Om inga säkra nummer hittas, returnera {"numbers": []}.`;
+
+    const ai = await callGemini({ prompt, useWebSearch: true });
+    const rawNumbers = Array.isArray(ai.numbers) ? ai.numbers : [];
+    const normalized = Array.from(
+      new Set(rawNumbers.map(normalizeScamPhoneNumber).filter(Boolean))
+    );
+
+    scamNumbersCache = {
+      numbers: normalized,
+      updatedAt: new Date().toISOString(),
+      expiresAt: now + 6 * 60 * 60 * 1000 // Cacha i 6 timmar
+    };
+
+    return res.json({
+      cached: false,
+      updatedAt: scamNumbersCache.updatedAt,
+      count: normalized.length,
+      numbers: normalized
+    });
+  } catch (err) {
+    if (scamNumbersCache.numbers.length > 0) {
+      return res.json({
+        cached: true,
+        stale: true,
+        updatedAt: scamNumbersCache.updatedAt,
+        count: scamNumbersCache.numbers.length,
+        numbers: scamNumbersCache.numbers
+      });
+    }
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// ==========================================
 // 4. DATALÄCKAGEKOLL (E-POST)
 // ==========================================
 app.post('/api/check-email', async (req, res) => {
